@@ -25,3 +25,13 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: #B8B7B2; }
 
 .font-display { font-family: var(--font-display); }
+
+/* Print — the quote presenter and monthly report are meant to leave the screen */
+@media print {
+  body { background: #fff; }
+  main { overflow: visible !important; padding: 0 !important; }
+  .print\:hidden { display: none !important; }
+  [class*="overflow-y-auto"] { overflow: visible !important; max-height: none !important; }
+  .print\:break-inside-avoid { break-inside: avoid; }
+  @page { margin: 12mm; }
+}

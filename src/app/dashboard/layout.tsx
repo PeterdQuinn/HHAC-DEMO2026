@@ -1,21 +1,28 @@
-'use client'
+import DashboardShell from '@/components/layout/DashboardShell'
+import { getCompany } from '@/lib/tenant'
+import { getQuickBooksState, getQuickBooksCounts } from '@/lib/queries/integrations'
 
-import { useState } from 'react'
-import Sidebar from '@/components/layout/Sidebar'
-import Header from '@/components/layout/Header'
+// The dashboard is live data end to end — never serve it from a static cache.
+export const dynamic = 'force-dynamic'
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [mobileOpen, setMobileOpen] = useState(false)
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const [company, quickbooks, counts] = await Promise.all([
+    getCompany(),
+    getQuickBooksState(),
+    getQuickBooksCounts(),
+  ])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F5F4F0]">
-      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        <Header onMenuClick={() => setMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          {children}
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      companyName={company.name}
+      quickbooks={{
+        connected: quickbooks.connected,
+        lastSyncedAt: quickbooks.lastSyncedAt?.toISOString() ?? null,
+        accountName: quickbooks.accountName,
+      }}
+      counts={counts}
+    >
+      {children}
+    </DashboardShell>
   )
 }

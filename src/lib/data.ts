@@ -1,3 +1,6 @@
+// SEED SOURCE ONLY — the dashboard reads from Postgres via Prisma, not from here.
+// prisma/seed.ts loads these records into the database; nothing in src/app imports them.
+
 export type JobStatus = 'pending' | 'dispatched' | 'in-progress' | 'completed' | 'cancelled'
 export type TechStatus = 'available' | 'on-job' | 'en-route' | 'off-duty'
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue'

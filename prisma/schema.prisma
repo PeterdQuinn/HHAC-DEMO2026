@@ -1,0 +1,459 @@
+// Full Stack Services — HVAC operations schema
+//
+// Multi-tenant by design: every table carries a companyId. The demo seeds one
+// company; onboarding a real client is a new Company row + a reseed, no code change.
+//
+// Connection is entirely env-driven (see .env.example) so swapping in a client's
+// Supabase project is a credentials paste.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+  // Demo tables live in their own schema so Prisma never manages — or drops —
+  // anything in `public`, which belongs to a different application.
+  schemas   = ["hvac"]
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  PENDING
+  DISPATCHED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@schema("hvac")
+}
+
+enum TechStatus {
+  AVAILABLE
+  ON_JOB
+  EN_ROUTE
+  OFF_DUTY
+
+  @@schema("hvac")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+
+  @@schema("hvac")
+}
+
+enum QBStatus {
+  SYNCED
+  PENDING
+  ERROR
+
+  @@schema("hvac")
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+
+  @@schema("hvac")
+}
+
+enum PaymentMethod {
+  CARD
+  CHECK
+  ACH
+  CASH
+  FINANCING
+
+  @@schema("hvac")
+}
+
+enum ServiceCategory {
+  REPAIR
+  INSTALL
+  MAINTENANCE
+  EMERGENCY
+
+  @@schema("hvac")
+}
+
+enum MissedCallStatus {
+  MISSED
+  TEXT_SENT
+  CONVERTED
+
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Tenant root
+// ---------------------------------------------------------------------------
+
+model Company {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  legalName String?
+  phone     String?
+  email     String?
+  address   String?
+  city      String?
+  state     String?
+  timezone  String   @default("America/Phoenix")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  technicians    Technician[]
+  customers      Customer[]
+  jobs           Job[]
+  invoices       Invoice[]
+  payments       Payment[]
+  purchases      Purchase[]
+  pricebookItems PricebookItem[]
+  quotes         Quote[]
+  quoteLines     QuoteLine[]
+  missedCalls    MissedCall[]
+  integrations   Integration[]
+
+  @@map("companies")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// People
+// ---------------------------------------------------------------------------
+
+model Technician {
+  id            String     @id @default(cuid())
+  companyId     String
+  name          String
+  initials      String
+  phone         String?
+  email         String?
+  status        TechStatus @default(AVAILABLE)
+  currentJobRef String?
+  rating        Float      @default(5)
+  specialties   String[]   @default([])
+  color         String     @default("#3B82F6")
+  lifetimeJobs  Int        @default(0)
+  active        Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobs     Job[]
+  invoices Invoice[]
+  quotes   Quote[]
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@map("technicians")
+  @@schema("hvac")
+}
+
+model Customer {
+  id         String   @id @default(cuid())
+  companyId  String
+  name       String
+  phone      String?
+  email      String?
+  address    String?
+  city       String?
+  membership Boolean  @default(false)
+  // Where the record came from — "quickbooks" for imported books,
+  // "missed-call" for leads created by the Twilio walkthrough.
+  source     String   @default("quickbooks")
+  notes      String?
+  qbId       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobs        Job[]
+  invoices    Invoice[]
+  payments    Payment[]
+  quotes      Quote[]
+  missedCalls MissedCall[]
+
+  @@index([companyId])
+  @@index([companyId, source])
+  @@map("customers")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Pricebook — the source of truth for quote line items
+// ---------------------------------------------------------------------------
+
+model PricebookItem {
+  id          String          @id @default(cuid())
+  companyId   String
+  code        String
+  name        String
+  description String?
+  category    ServiceCategory
+  // Optional good/better/best banding. Items with a tier feed the quote
+  // presenter; items without one are ordinary line items.
+  tier        String?
+  unitPrice   Decimal         @db.Decimal(12, 2)
+  unitCost    Decimal         @default(0) @db.Decimal(12, 2)
+  unit        String          @default("each")
+  taxable     Boolean         @default(true)
+  qbItemId    String?
+  active      Boolean         @default(true)
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  quoteLines QuoteLine[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@index([companyId, category])
+  @@map("pricebook_items")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Work
+// ---------------------------------------------------------------------------
+
+model Job {
+  id           String          @id @default(cuid())
+  companyId    String
+  number       String
+  customerId   String
+  technicianId String?
+  serviceType  String
+  category     ServiceCategory
+  status       JobStatus       @default(PENDING)
+  scheduledAt  DateTime
+  // Human-readable slot label ("8:00 AM") shown on the dispatch board.
+  timeLabel    String?
+  completedAt  DateTime?
+  address      String?
+  notes        String?
+  amount       Decimal         @default(0) @db.Decimal(12, 2)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  technician Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  invoice    Invoice?
+  purchases  Purchase[]
+  quotes     Quote[]
+
+  @@unique([companyId, number])
+  @@index([companyId])
+  @@index([companyId, scheduledAt])
+  @@index([companyId, status])
+  @@map("jobs")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Money in
+// ---------------------------------------------------------------------------
+
+model Invoice {
+  id           String        @id @default(cuid())
+  companyId    String
+  number       String
+  customerId   String
+  jobId        String?       @unique
+  technicianId String?
+  jobType      String?
+  amount       Decimal       @db.Decimal(12, 2)
+  issuedAt     DateTime
+  dueAt        DateTime
+  paidAt       DateTime?
+  status       InvoiceStatus @default(DRAFT)
+  qbStatus     QBStatus      @default(PENDING)
+  qbInvoiceId  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  job        Job?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  technician Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  payments   Payment[]
+
+  @@unique([companyId, number])
+  @@index([companyId])
+  @@index([companyId, issuedAt])
+  @@index([companyId, status])
+  @@map("invoices")
+  @@schema("hvac")
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  companyId  String
+  invoiceId  String
+  customerId String
+  amount     Decimal       @db.Decimal(12, 2)
+  method     PaymentMethod @default(CARD)
+  receivedAt DateTime
+  reference  String?
+  createdAt  DateTime      @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice  Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([companyId, receivedAt])
+  @@map("payments")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Money out
+// ---------------------------------------------------------------------------
+
+model Purchase {
+  id          String   @id @default(cuid())
+  companyId   String
+  jobId       String?
+  item        String
+  vendor      String?
+  quantity    Int      @default(1)
+  cost        Decimal  @db.Decimal(12, 2)
+  purchasedAt DateTime
+  category    String   @default("Parts")
+  createdAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  job     Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([companyId, purchasedAt])
+  @@map("purchases")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Quotes — Bronze / Silver / Gold, built from the pricebook
+// ---------------------------------------------------------------------------
+
+model Quote {
+  id           String      @id @default(cuid())
+  companyId    String
+  number       String
+  customerId   String
+  jobId        String?
+  technicianId String?
+  title        String?
+  status       QuoteStatus @default(DRAFT)
+  selectedTier String?
+  bronzeTotal  Decimal     @default(0) @db.Decimal(12, 2)
+  silverTotal  Decimal     @default(0) @db.Decimal(12, 2)
+  goldTotal    Decimal     @default(0) @db.Decimal(12, 2)
+  // Dollar value attributed to the quote — the selected tier once closed,
+  // otherwise the recommended (silver) tier.
+  amount       Decimal     @default(0) @db.Decimal(12, 2)
+  sentAt       DateTime?
+  decidedAt    DateTime?
+  validUntil   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  job        Job?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  technician Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  lines      QuoteLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId])
+  @@index([companyId, sentAt])
+  @@map("quotes")
+  @@schema("hvac")
+}
+
+model QuoteLine {
+  id              String  @id @default(cuid())
+  companyId       String
+  quoteId         String
+  pricebookItemId String?
+  tier            String
+  name            String
+  description     String?
+  quantity        Int     @default(1)
+  unitPrice       Decimal @db.Decimal(12, 2)
+  total           Decimal @db.Decimal(12, 2)
+  sortOrder       Int     @default(0)
+
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  quote         Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  pricebookItem PricebookItem? @relation(fields: [pricebookItemId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([quoteId])
+  @@map("quote_lines")
+  @@schema("hvac")
+}
+
+// ---------------------------------------------------------------------------
+// Demo walkthrough state
+// ---------------------------------------------------------------------------
+
+model MissedCall {
+  id             String           @id @default(cuid())
+  companyId      String
+  callerName     String
+  callerPhone    String
+  callerAddress  String?
+  reason         String?
+  receivedAt     DateTime
+  autoTextSentAt DateTime?
+  autoTextBody   String?
+  status         MissedCallStatus @default(MISSED)
+  customerId     String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@map("missed_calls")
+  @@schema("hvac")
+}
+
+// Connection state for third-party integrations. The demo flips
+// quickbooks between disconnected and connected; a real build would
+// store tokens here instead.
+model Integration {
+  id           String    @id @default(cuid())
+  companyId    String
+  provider     String
+  status       String    @default("disconnected")
+  connectedAt  DateTime?
+  lastSyncedAt DateTime?
+  accountName  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, provider])
+  @@index([companyId])
+  @@map("integrations")
+  @@schema("hvac")
+}
