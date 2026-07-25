@@ -45,7 +45,8 @@ export default function Badge({ children, variant = 'gray', className, dot }: Ba
 export function jobStatusBadge(status: string) {
   switch (status) {
     case 'completed':   return <Badge variant="green"  dot>{status}</Badge>
-    case 'in-progress': return <Badge variant="blue"   dot>in progress</Badge>
+    case 'in-progress': return <Badge variant="blue"   dot>on site</Badge>
+    case 'en-route':    return <Badge variant="orange" dot>en route</Badge>
     case 'dispatched':  return <Badge variant="purple" dot>{status}</Badge>
     case 'pending':     return <Badge variant="amber"  dot>{status}</Badge>
     case 'cancelled':   return <Badge variant="gray"   dot>{status}</Badge>

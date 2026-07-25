@@ -235,6 +235,43 @@ async function main() {
   const assignTech = (category: ServiceCategory): string =>
     chance(0.88) ? pick(qualifiedTechs.get(category)!) : pick(techIds)
 
+  /**
+   * How often each tech's work comes back as warranty rework. Deliberately
+   * uncorrelated with revenue: the biggest earners here are not the cleanest
+   * workers, which is what makes the performance table worth reading.
+   */
+  const CALLBACK_RATE: Record<string, number> = {
+    'Tom Briggs': 0.082,     // big installs, sloppiest finish work
+    'Dana Lee': 0.075,       // highest revenue in the shop — and real rework
+    'Jason Torres': 0.055,
+    'Aaron Silva': 0.050,    // newest tech
+    'Carlos Mendez': 0.045,
+    'Mike Reyes': 0.038,     // busiest by job count, middling rework
+    'Jess Park': 0.030,
+    'Rachel Kim': 0.018,     // lowest volume, cleanest work
+  }
+  const techNameById = new Map(techRows.map(t => [t.id!, t.name]))
+  const callbackRateFor = (techId: string): number =>
+    CALLBACK_RATE[techNameById.get(techId) ?? ''] ?? 0.04
+
+  /**
+   * Selling ability is its own trait, independent of callback rate and volume.
+   * The strongest closer here is not the highest-revenue tech, so the Close
+   * Rate column tells the owner something the revenue column doesn't.
+   */
+  const CLOSE_RATE: Record<string, number> = {
+    'Jason Torres': 0.62,
+    'Dana Lee': 0.54,
+    'Tom Briggs': 0.47,
+    'Mike Reyes': 0.43,
+    'Aaron Silva': 0.37,
+    'Jess Park': 0.34,
+    'Carlos Mendez': 0.29,
+    'Rachel Kim': 0.26,
+  }
+  const closeRateFor = (techId: string): number =>
+    CLOSE_RATE[techNameById.get(techId) ?? ''] ?? 0.42
+
   // --- Customers ----------------------------------------------------------
   const months = trailingMonths(12)
   const customerRows: Prisma.CustomerCreateManyInput[] = []
@@ -454,6 +491,12 @@ async function main() {
   }
 
   // Today's dispatch board (from src/lib/data.ts).
+  //
+  // These three start life in the Unassigned queue. JOB-1045 is the emergency
+  // the demo hinges on: a 108°F no-cooling call sitting unassigned while every
+  // tech is on routine work, so the dispatcher can visibly pull someone over.
+  const UNASSIGNED_AT_START = new Set(['JOB-1045', 'JOB-1050', 'JOB-1054'])
+
   const todayJobIdByNumber = new Map<string, string>()
   for (const j of demoJobs) {
     const id = newId()
@@ -473,20 +516,27 @@ async function main() {
     const scheduledAt = new Date(
       Date.UTC(TODAY.getUTCFullYear(), TODAY.getUTCMonth(), TODAY.getUTCDate(), hour, minute),
     )
+    const startsUnassigned = UNASSIGNED_AT_START.has(j.id)
+    const boardTechId = startsUnassigned ? null : techByName.get(j.tech) ?? null
+    const boardStatus =
+      startsUnassigned ? 'PENDING'
+      : j.status === 'completed' ? 'COMPLETED'
+      : j.status === 'in-progress' ? 'IN_PROGRESS'
+      : j.status === 'dispatched' ? 'DISPATCHED'
+      : j.status === 'cancelled' ? 'CANCELLED'
+      : 'DISPATCHED'
+
     jobRows.push({
       id,
       companyId,
       number: j.id,
       customerId,
-      technicianId: techByName.get(j.tech) ?? null,
+      technicianId: boardTechId,
+      baselineTechnicianId: boardTechId,
+      baselineStatus: boardStatus,
       serviceType: j.type,
       category,
-      status:
-        j.status === 'completed' ? 'COMPLETED'
-        : j.status === 'in-progress' ? 'IN_PROGRESS'
-        : j.status === 'dispatched' ? 'DISPATCHED'
-        : j.status === 'cancelled' ? 'CANCELLED'
-        : 'PENDING',
+      status: boardStatus,
       scheduledAt,
       timeLabel: j.scheduledTime,
       completedAt: j.status === 'completed' ? new Date(scheduledAt.getTime() + 2 * 3600000) : null,
@@ -496,8 +546,44 @@ async function main() {
     })
   }
 
+  // --- Warranty callbacks -------------------------------------------------
+  // A callback is a second visit to the SAME customer for the SAME service
+  // category within 30 days of the original — which is also how you'd detect
+  // one without the flag. Warranty work is unbilled, so amount is 0 and the
+  // monthly revenue targets above are unaffected.
+  const callbackRows: Prisma.JobCreateManyInput[] = []
+  for (const original of jobRows) {
+    if (original.status !== 'COMPLETED' || !original.completedAt || !original.technicianId) continue
+    if (Number(original.amount) <= 0) continue
+    if (!chance(callbackRateFor(original.technicianId))) continue
+
+    const scheduledAt = addDays(new Date(original.completedAt as Date), int(3, 27))
+    if (scheduledAt > TODAY) continue // hasn't happened yet
+
+    callbackRows.push({
+      id: newId(),
+      companyId,
+      number: `JOB-${String(++jobSeq).padStart(5, '0')}`,
+      customerId: original.customerId,
+      // Usually the same tech goes back to fix their own work.
+      technicianId: chance(0.7) ? original.technicianId : assignTech(original.category),
+      serviceType: 'Warranty Callback',
+      category: original.category,
+      status: 'COMPLETED',
+      scheduledAt,
+      timeLabel: pick(TIME_SLOTS),
+      completedAt: new Date(scheduledAt.getTime() + int(1, 3) * 3600000),
+      address: original.address ?? null,
+      notes: `Warranty callback on ${original.number} — no charge`,
+      amount: 0,
+      isCallback: true,
+      callbackOfJobId: original.id!,
+    })
+  }
+  jobRows.push(...callbackRows)
+
   await prisma.job.createMany({ data: jobRows })
-  console.log(`  · ${jobRows.length} jobs`)
+  console.log(`  · ${jobRows.length} jobs (${callbackRows.length} warranty callbacks)`)
 
   // --- Invoices, payments -------------------------------------------------
   const invoiceRows: Prisma.InvoiceCreateManyInput[] = []
@@ -628,7 +714,8 @@ async function main() {
   for (const { year, month } of months) {
     const current = isCurrentMonth(year, month)
     const lastDay = current ? TODAY.getUTCDate() : daysInMonth(year, month)
-    const count = int(6, 11)
+    // Enough volume that a 90-day window is a meaningful sample per tech.
+    const count = int(18, 28)
 
     for (let i = 0; i < count; i++) {
       const sentAt = utc(year, month, int(1, lastDay), int(9, 17))
@@ -638,9 +725,10 @@ async function main() {
       const silver = tierTotal(category, 'silver')
       const gold = tierTotal(category, 'gold')
 
+      const quoteTechId = assignTech(category)
       const roll = rng()
-      const closed = roll < 0.45
-      const declined = !closed && roll < 0.62
+      const closed = roll < closeRateFor(quoteTechId)
+      const declined = !closed && roll < closeRateFor(quoteTechId) + 0.24
       const selectedTier = closed ? pick(['bronze', 'silver', 'silver', 'gold'] as const) : null
       const amount =
         selectedTier === 'bronze' ? bronze
@@ -654,7 +742,7 @@ async function main() {
         number: `QTE-${++quoteSeq}`,
         customerId: customer.id!,
         jobId: null,
-        technicianId: assignTech(category),
+        technicianId: quoteTechId,
         title: `${category.charAt(0) + category.slice(1).toLowerCase()} — ${customer.name}`,
         status: closed ? 'ACCEPTED' : declined ? 'DECLINED' : 'SENT',
         selectedTier,

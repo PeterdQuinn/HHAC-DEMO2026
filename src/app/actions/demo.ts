@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
+import { resetDispatchBoard } from '@/lib/dispatch-sync'
 
 /**
  * Puts the demo back to its opening state so the walkthrough can be run again:
@@ -25,6 +26,10 @@ export async function resetDemo(): Promise<{ ok: boolean }> {
     // Leads only exist because of the walkthrough, so they go with it.
     prisma.customer.deleteMany({ where: { companyId, source: 'missed-call' } }),
   ])
+
+  // Put today's dispatch board back to its seeded layout, including the
+  // unassigned emergency the walkthrough opens on.
+  await resetDispatchBoard(companyId)
 
   revalidatePath('/dashboard', 'layout')
   return { ok: true }

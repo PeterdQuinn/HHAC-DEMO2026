@@ -26,6 +26,7 @@ datasource db {
 enum JobStatus {
   PENDING
   DISPATCHED
+  EN_ROUTE
   IN_PROGRESS
   COMPLETED
   CANCELLED
@@ -231,23 +232,37 @@ model PricebookItem {
 // ---------------------------------------------------------------------------
 
 model Job {
-  id           String          @id @default(cuid())
-  companyId    String
-  number       String
-  customerId   String
-  technicianId String?
-  serviceType  String
-  category     ServiceCategory
-  status       JobStatus       @default(PENDING)
-  scheduledAt  DateTime
+  id                   String          @id @default(cuid())
+  companyId            String
+  number               String
+  customerId           String
+  technicianId         String?
+  serviceType          String
+  category             ServiceCategory
+  status               JobStatus       @default(PENDING)
+  scheduledAt          DateTime
   // Human-readable slot label ("8:00 AM") shown on the dispatch board.
-  timeLabel    String?
-  completedAt  DateTime?
-  address      String?
-  notes        String?
-  amount       Decimal         @default(0) @db.Decimal(12, 2)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  timeLabel            String?
+  completedAt          DateTime?
+  address              String?
+  notes                String?
+  amount               Decimal         @default(0) @db.Decimal(12, 2)
+  // Warranty rework. The flag is explicit because dispatch marks a job as a
+  // callback in the real workflow, and callbackOfJobId names the visit it is
+  // redoing — so the failure is attributed to the tech who did the original.
+  isCallback           Boolean         @default(false)
+  callbackOfJobId      String?
+  // Dispatch trail — who the job was pulled from and when, so a reassignment
+  // during the day is visible rather than silent.
+  lastAssignedFrom     String?
+  lastAssignedAt       DateTime?
+  reassignCount        Int             @default(0)
+  // The seeded starting layout. "Reset demo state" restores the board to this,
+  // so the walkthrough begins from the same arrangement every time.
+  baselineTechnicianId String?
+  baselineStatus       JobStatus?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
@@ -255,11 +270,14 @@ model Job {
   invoice    Invoice?
   purchases  Purchase[]
   quotes     Quote[]
+  callbackOf Job?        @relation("JobCallbacks", fields: [callbackOfJobId], references: [id], onDelete: SetNull)
+  callbacks  Job[]       @relation("JobCallbacks")
 
   @@unique([companyId, number])
   @@index([companyId])
   @@index([companyId, scheduledAt])
   @@index([companyId, status])
+  @@index([companyId, isCallback])
   @@map("jobs")
   @@schema("hvac")
 }

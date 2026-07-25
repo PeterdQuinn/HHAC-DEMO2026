@@ -25,7 +25,8 @@ export function num(value: Prisma.Decimal | number | null | undefined): number {
 
 // --- status strings ---------------------------------------------------------
 
-export type JobStatusLabel = 'pending' | 'dispatched' | 'in-progress' | 'completed' | 'cancelled'
+export type JobStatusLabel =
+  | 'pending' | 'dispatched' | 'en-route' | 'in-progress' | 'completed' | 'cancelled'
 export type TechStatusLabel = 'available' | 'on-job' | 'en-route' | 'off-duty'
 export type InvoiceStatusLabel = 'draft' | 'sent' | 'paid' | 'overdue'
 export type QBStatusLabel = 'synced' | 'pending' | 'error'
@@ -34,6 +35,7 @@ export type QuoteStatusLabel = 'draft' | 'sent' | 'accepted' | 'declined' | 'exp
 const jobStatusLabels: Record<JobStatus, JobStatusLabel> = {
   PENDING: 'pending',
   DISPATCHED: 'dispatched',
+  EN_ROUTE: 'en-route',
   IN_PROGRESS: 'in-progress',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
