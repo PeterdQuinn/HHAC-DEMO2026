@@ -126,6 +126,7 @@ model Company {
   quoteLines     QuoteLine[]
   missedCalls    MissedCall[]
   integrations   Integration[]
+  automations    Automation[]
 
   @@map("companies")
   @@schema("hvac")
@@ -482,5 +483,30 @@ model Integration {
   @@unique([companyId, provider])
   @@index([companyId])
   @@map("integrations")
+  @@schema("hvac")
+}
+
+// Which background automations the owner has switched on, and the one number
+// each of them lets you change ("remind after 30 days").
+//
+// Only the switch and the setting live here. The name, the plain-English
+// description and the tallies on the cards are content, and live in
+// src/lib/automations.ts. "Reset demo state" writes both columns back to the
+// defaults in that catalog, the same way it restores the dispatch board.
+model Automation {
+  id           String   @id @default(cuid())
+  companyId    String
+  key          String
+  enabled      Boolean  @default(false)
+  // Null for the automations that have nothing to configure.
+  settingValue Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, key])
+  @@index([companyId])
+  @@map("automations")
   @@schema("hvac")
 }

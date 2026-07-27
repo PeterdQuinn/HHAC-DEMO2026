@@ -4,11 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
 import { resetDispatchBoard } from '@/lib/dispatch-sync'
+import { AUTOMATIONS, automationDefaults } from '@/lib/automations'
 
 /**
  * Puts the demo back to its opening state so the walkthrough can be run again:
  * QuickBooks disconnected, nothing synced, missed-call queue refilled, the leads
- * it created removed, and every record added live during the demo deleted.
+ * it created removed, every automation switch back where it started, and every
+ * record added live during the demo deleted.
  *
  * "Added live" means `demoCreated = true`, which the New Job / Add Customer /
  * Add Technician / New Invoice forms set on everything they write. Seeded rows
@@ -29,6 +31,15 @@ export async function resetDemo(): Promise<{ ok: boolean }> {
     }),
     // Leads only exist because of the walkthrough, so they go with it.
     prisma.customer.deleteMany({ where: { companyId, source: 'missed-call' } }),
+
+    // Automations go back to the switch positions and settings in the catalog,
+    // so the next prospect sees the page the way it was designed to open.
+    ...AUTOMATIONS.map(spec =>
+      prisma.automation.updateMany({
+        where: { companyId, key: spec.key },
+        data: automationDefaults(spec),
+      }),
+    ),
 
     // Records created live in front of a prospect, deepest dependency first:
     // an invoice can point at a job, a job at a customer. Customers cascade to

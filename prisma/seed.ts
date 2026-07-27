@@ -19,6 +19,7 @@ import {
   autoTextBody,
   type ServiceSeed,
 } from './seed-catalog'
+import { AUTOMATIONS, automationDefaults } from '../src/lib/automations'
 
 const prisma = new PrismaClient()
 
@@ -186,6 +187,7 @@ async function main() {
   await prisma.technician.deleteMany({ where: { companyId } })
   await prisma.pricebookItem.deleteMany({ where: { companyId } })
   await prisma.integration.deleteMany({ where: { companyId } })
+  await prisma.automation.deleteMany({ where: { companyId } })
 
   // --- Technicians --------------------------------------------------------
   const techRows: Prisma.TechnicianCreateManyInput[] = demoTechs.map(t => ({
@@ -822,6 +824,17 @@ async function main() {
       },
     ],
   })
+
+  // --- Automations (switch positions for /dashboard/automations) ----------
+  await prisma.automation.createMany({
+    data: AUTOMATIONS.map(spec => ({
+      id: newId(),
+      companyId,
+      key: spec.key,
+      ...automationDefaults(spec),
+    })),
+  })
+  console.log(`  · ${AUTOMATIONS.length} automations (${AUTOMATIONS.filter(a => a.defaultEnabled).length} switched on)`)
 
   // --- Summary ------------------------------------------------------------
   const octKey = months.find(m => m.month === 10)

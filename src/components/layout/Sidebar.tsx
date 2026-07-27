@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Briefcase, Users, FileText, BarChart3,
-  HardHat, X, CheckCircle2, Zap, BookOpen, AlertCircle, RotateCcw, Loader2, Radio, Sprout,
+  HardHat, X, CheckCircle2, Zap, BookOpen, AlertCircle, RotateCcw, Loader2, Radio, Sprout, Workflow,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { relativeTime } from '@/lib/format'
@@ -20,6 +20,7 @@ const navItems = [
   { label: 'Invoices', href: '/dashboard/invoices', icon: FileText },
   { label: 'Pricebook', href: '/dashboard/pricebook', icon: BookOpen },
   { label: 'Reports', href: '/dashboard/reports', icon: BarChart3 },
+  { label: 'Automations', href: '/dashboard/automations', icon: Workflow },
   { label: 'Grows With You', href: '/dashboard/grows-with-you', icon: Sprout },
 ]
 
