@@ -3,6 +3,7 @@ import type { JobStatus, ServiceCategory } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
 import { getOperatingDay, type OperatingDay } from '@/lib/operating-day'
+import { computeConflicts } from '@/lib/dispatch-conflicts'
 import { deriveTechState, type TechJobSnapshot } from '@/lib/tech-status'
 import { num, categoryLabel, type TechStatusLabel } from '@/lib/format'
 
@@ -120,25 +121,11 @@ export const getDispatchBoard = cache(async (): Promise<DispatchBoardData> => {
     }
   })
 
-  // Overlap detection: same tech, same day, intersecting time windows. Finished
-  // work can't conflict — the tech is already off it.
-  for (const tech of techs) {
-    const assigned = jobs.filter(
-      j => j.technicianId === tech.id && j.state !== 'completed' && j.state !== 'unassigned',
-    )
-    for (let a = 0; a < assigned.length; a++) {
-      for (let b = a + 1; b < assigned.length; b++) {
-        const x = assigned[a]
-        const y = assigned[b]
-        const overlap =
-          new Date(x.scheduledAt) < new Date(y.endsAt) && new Date(y.scheduledAt) < new Date(x.endsAt)
-        if (overlap) {
-          x.conflictsWith.push(y.number)
-          y.conflictsWith.push(x.number)
-        }
-      }
-    }
-  }
+  // Overlap detection: same tech, same day, intersecting time windows. The rule
+  // lives in lib/dispatch-conflicts.ts because the board re-runs it on the
+  // client for optimistic moves.
+  const conflicts = computeConflicts(jobs)
+  for (const job of jobs) job.conflictsWith = conflicts.get(job.id) ?? []
 
   return {
     jobs,

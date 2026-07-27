@@ -1,5 +1,5 @@
 import DashboardShell from '@/components/layout/DashboardShell'
-import { getCompany } from '@/lib/tenant'
+import { getCompany, companyToday } from '@/lib/tenant'
 import { getQuickBooksState, getQuickBooksCounts } from '@/lib/queries/integrations'
 import { getCurrentWeather } from '@/lib/integrations/weather'
 
@@ -24,6 +24,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       }}
       counts={counts}
       weather={weather}
+      // Rendered here rather than in the header so the server and the browser
+      // can't disagree about the date.
+      todayLabel={companyToday()}
     >
       {children}
     </DashboardShell>

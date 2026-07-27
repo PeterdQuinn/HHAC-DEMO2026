@@ -14,6 +14,24 @@ import { prisma } from '@/lib/prisma'
 
 export const COMPANY_SLUG = process.env.COMPANY_SLUG || 'full-stack-services'
 
+/**
+ * The timezone the business operates in. Every date the UI shows is rendered in
+ * it, so a server running in UTC and a browser in Phoenix agree on what "today"
+ * is — otherwise the two disagree at night and React throws away the
+ * server-rendered HTML.
+ */
+export const COMPANY_TIMEZONE = process.env.COMPANY_TIMEZONE || 'America/Phoenix'
+
+/** "Sunday, July 26" in the company's timezone. Server-side only, by design. */
+export function companyToday(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: COMPANY_TIMEZONE,
+  })
+}
+
 export interface CompanyContext {
   id: string
   slug: string

@@ -11,10 +11,19 @@ interface Props {
   counts: { customers: number; invoices: number; pricebookItems: number; syncedInvoices: number }
   /** Real conditions, read once in the layout and handed to the header. */
   weather: WeatherNow
+  /** Today's date, already formatted in the company's timezone by the server. */
+  todayLabel: string
   children: React.ReactNode
 }
 
-export default function DashboardShell({ companyName, quickbooks, counts, weather, children }: Props) {
+export default function DashboardShell({
+  companyName,
+  quickbooks,
+  counts,
+  weather,
+  todayLabel,
+  children,
+}: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -27,7 +36,7 @@ export default function DashboardShell({ companyName, quickbooks, counts, weathe
         counts={counts}
       />
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        <Header onMenuClick={() => setMobileOpen(true)} weather={weather} />
+        <Header onMenuClick={() => setMobileOpen(true)} weather={weather} todayLabel={todayLabel} />
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
       </div>
     </div>

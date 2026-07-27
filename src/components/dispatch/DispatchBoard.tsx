@@ -18,6 +18,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { AlertTriangle, Inbox, Loader2 } from 'lucide-react'
 import { cn, avatarStyle } from '@/lib/utils'
+import { computeConflicts } from '@/lib/dispatch-conflicts'
 import { assignJob, setJobState } from '@/app/actions/dispatch'
 import SortableJobCard, { JobCardBody } from '@/components/dispatch/JobCard'
 import type { DispatchJob, DispatchTech, DispatchState } from '@/lib/queries/dispatch'
@@ -69,21 +70,35 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  const queue = optimisticJobs.filter(j => j.state === 'unassigned')
+  // Re-run the server's own overlap rule over the optimistic state, so dropping
+  // a job on an already-booked tech warns immediately instead of on the next
+  // refresh. Same function the board query uses.
+  const boardJobs = useMemo(() => {
+    const conflicts = computeConflicts(optimisticJobs)
+    return optimisticJobs.map(j => {
+      const conflictsWith = conflicts.get(j.id) ?? []
+      // Keep the original object when nothing changed — cards don't re-render
+      // just because a different lane moved.
+      if (conflictsWith.length === 0 && j.conflictsWith.length === 0) return j
+      return { ...j, conflictsWith }
+    })
+  }, [optimisticJobs])
+
+  const queue = boardJobs.filter(j => j.state === 'unassigned')
 
   const byTech = useMemo(() => {
     const m = new Map<string, DispatchJob[]>()
     for (const t of technicians) m.set(t.id, [])
-    for (const j of optimisticJobs) {
+    for (const j of boardJobs) {
       if (j.technicianId && m.has(j.technicianId)) m.get(j.technicianId)!.push(j)
     }
     for (const list of m.values()) list.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
     return m
-  }, [optimisticJobs, technicians])
+  }, [boardJobs, technicians])
 
   /** Which lane a given job currently sits in. */
   const laneOf = (jobId: string): string => {
-    const job = optimisticJobs.find(j => j.id === jobId)
+    const job = boardJobs.find(j => j.id === jobId)
     return job?.technicianId ?? QUEUE_ID
   }
 
@@ -94,8 +109,8 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
     return laneOf(overId)
   }
 
-  const activeJob = activeId ? optimisticJobs.find(j => j.id === activeId) ?? null : null
-  const conflictCount = optimisticJobs.filter(j => j.conflictsWith.length > 0).length
+  const activeJob = activeId ? boardJobs.find(j => j.id === activeId) ?? null : null
+  const conflictCount = boardJobs.filter(j => j.conflictsWith.length > 0).length
 
   const move = (jobId: string, technicianId: string | null) => {
     const job = jobs.find(j => j.id === jobId)
@@ -177,7 +192,7 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
             <span className="text-base font-semibold text-gray-900">
               {queue.length} job{queue.length === 1 ? '' : 's'} waiting for a technician
             </span>
-            <span className="text-sm text-gray-600">{optimisticJobs.length} jobs today</span>
+            <span className="text-sm text-gray-600">{boardJobs.length} jobs today</span>
             {conflictCount > 0 && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
                 <AlertTriangle size={15} /> {conflictCount} double-booked job{conflictCount === 1 ? '' : 's'}

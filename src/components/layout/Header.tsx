@@ -28,6 +28,12 @@ function titleFor(pathname: string): string {
 interface HeaderProps {
   onMenuClick: () => void
   weather: WeatherNow
+  /**
+   * Formatted by the server in the company's timezone. Computing it here with
+   * `new Date()` made a UTC server and a Phoenix browser render different days,
+   * which threw out the server HTML and re-rendered the whole page.
+   */
+  todayLabel: string
 }
 
 /** Says where the number came from, so nobody has to guess on a mild day. */
@@ -39,10 +45,9 @@ function weatherTitle(weather: WeatherNow): string {
   return `Current conditions in ${weather.place}${observed ? `, as of ${observed}` : ''} — source: Open-Meteo`
 }
 
-export default function Header({ onMenuClick, weather }: HeaderProps) {
+export default function Header({ onMenuClick, weather, todayLabel }: HeaderProps) {
   const pathname = usePathname()
   const title = titleFor(pathname)
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (
     <header className="h-16 bg-white border-b border-gray-100 px-4 lg:px-6 flex items-center gap-4 flex-shrink-0 sticky top-0 z-30 print:hidden">
@@ -56,7 +61,7 @@ export default function Header({ onMenuClick, weather }: HeaderProps) {
 
       <div className="flex-1">
         <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
-        <p className="text-xs text-gray-500 hidden sm:block">{today}</p>
+        <p className="text-xs text-gray-500 hidden sm:block">{todayLabel}</p>
       </div>
 
       <div className="hidden md:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-60">
