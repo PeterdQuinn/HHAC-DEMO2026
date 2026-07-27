@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Briefcase, Users, FileText, BarChart3,
-  HardHat, X, CheckCircle2, Zap, BookOpen, AlertCircle, RotateCcw, Loader2, Radio,
+  HardHat, X, CheckCircle2, Zap, BookOpen, AlertCircle, RotateCcw, Loader2, Radio, Sprout,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { relativeTime } from '@/lib/format'
@@ -20,6 +20,7 @@ const navItems = [
   { label: 'Invoices', href: '/dashboard/invoices', icon: FileText },
   { label: 'Pricebook', href: '/dashboard/pricebook', icon: BookOpen },
   { label: 'Reports', href: '/dashboard/reports', icon: BarChart3 },
+  { label: 'Grows With You', href: '/dashboard/grows-with-you', icon: Sprout },
 ]
 
 export interface SidebarQuickBooks {
@@ -53,12 +54,12 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
       {/* Logo */}
       <div className="px-5 pt-6 pb-5 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-brand flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center flex-shrink-0">
             <Zap size={16} className="text-white" fill="white" />
           </div>
           <div className="min-w-0">
             <p className="text-white text-sm font-semibold leading-tight truncate">{primary}</p>
-            <p className="text-sidebar-muted text-[10px] leading-tight uppercase tracking-wider truncate">
+            <p className="text-sidebar-muted text-xs leading-tight uppercase tracking-wider truncate">
               {secondary}
             </p>
           </div>
@@ -67,7 +68,7 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        <p className="text-[10px] uppercase tracking-widest text-sidebar-muted px-3 mb-2 font-medium">Main Menu</p>
+        <p className="text-xs uppercase tracking-widest text-sidebar-muted px-3 mb-2 font-medium">Main Menu</p>
         {navItems.map(({ label, href, icon: Icon }) => {
           const active = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
           return (
@@ -76,7 +77,7 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
               href={href}
               onClick={onClose}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group',
+                'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 group',
                 active ? 'bg-sidebar-active text-white' : 'text-sidebar-text hover:bg-sidebar-hover hover:text-white',
               )}
             >
@@ -88,7 +89,7 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
                 )}
               />
               {label}
-              {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand" />}
+              {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand-600" />}
             </Link>
           )
         })}
@@ -102,13 +103,13 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
               <CheckCircle2 size={14} className="text-emerald-400" />
               <p className="text-white text-xs font-semibold">QuickBooks Connected</p>
             </div>
-            <p className="text-sidebar-muted text-[11px] leading-relaxed">
+            <p className="text-sidebar-muted text-xs leading-relaxed">
               Last synced {relativeTime(quickbooks.lastSyncedAt)} — {counts.syncedInvoices} of {counts.invoices} invoices
             </p>
             <div className="mt-2.5 h-1 bg-sidebar-border rounded-full overflow-hidden">
               <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${syncRate}%` }} />
             </div>
-            <p className="text-[10px] text-sidebar-muted mt-1">{syncRate}% sync rate</p>
+            <p className="text-xs text-sidebar-muted mt-1">{syncRate}% sync rate</p>
           </div>
         ) : (
           <div className="bg-sidebar-active rounded-xl p-3.5 border border-sidebar-border">
@@ -116,13 +117,13 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
               <AlertCircle size={14} className="text-amber-400" />
               <p className="text-white text-xs font-semibold">QuickBooks Not Connected</p>
             </div>
-            <p className="text-sidebar-muted text-[11px] leading-relaxed">
+            <p className="text-sidebar-muted text-xs leading-relaxed">
               Connect to import customers, invoices and your pricebook.
             </p>
             <Link
               href="/dashboard/invoices"
               onClick={onClose}
-              className="mt-2.5 block text-center text-[11px] font-semibold text-white bg-brand hover:bg-brand-600 rounded-lg py-1.5 transition-colors"
+              className="mt-2.5 flex items-center justify-center text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg py-2.5 min-h-[44px] transition-colors"
             >
               Connect QuickBooks
             </Link>
@@ -135,7 +136,7 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
         <button
           onClick={() => startTransition(async () => { await resetDemo() })}
           disabled={pending}
-          className="w-full flex items-center justify-center gap-2 text-[11px] font-medium text-sidebar-text hover:text-white border border-sidebar-border hover:bg-sidebar-hover rounded-lg py-2 transition-colors disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 text-xs font-medium text-sidebar-text hover:text-white border border-sidebar-border hover:bg-sidebar-hover rounded-lg py-2 transition-colors disabled:opacity-50"
         >
           {pending ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
           {pending ? 'Resetting…' : 'Reset demo state'}

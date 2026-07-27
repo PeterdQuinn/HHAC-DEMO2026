@@ -1,7 +1,9 @@
 'use client'
 
-import { Menu, Bell, Search, Sun } from 'lucide-react'
+import { Menu, Bell, Search, Sun, Thermometer } from 'lucide-react'
 import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
+import type { WeatherNow } from '@/lib/integrations/weather'
 
 const titles: Record<string, string> = {
   '/dashboard': 'Overview',
@@ -12,6 +14,7 @@ const titles: Record<string, string> = {
   '/dashboard/invoices': 'Invoices',
   '/dashboard/pricebook': 'Pricebook',
   '/dashboard/reports': 'Reports',
+  '/dashboard/grows-with-you': 'Grows With You',
 }
 
 function titleFor(pathname: string): string {
@@ -24,9 +27,19 @@ function titleFor(pathname: string): string {
 
 interface HeaderProps {
   onMenuClick: () => void
+  weather: WeatherNow
 }
 
-export default function Header({ onMenuClick }: HeaderProps) {
+/** Says where the number came from, so nobody has to guess on a mild day. */
+function weatherTitle(weather: WeatherNow): string {
+  if (!weather.isLive) return `Live weather unavailable — showing a typical reading for ${weather.place}`
+  const observed = weather.observedAt
+    ? new Date(weather.observedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    : null
+  return `Current conditions in ${weather.place}${observed ? `, as of ${observed}` : ''} — source: Open-Meteo`
+}
+
+export default function Header({ onMenuClick, weather }: HeaderProps) {
   const pathname = usePathname()
   const title = titleFor(pathname)
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -43,29 +56,37 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
       <div className="flex-1">
         <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
-        <p className="text-xs text-gray-400 hidden sm:block">{today}</p>
+        <p className="text-xs text-gray-500 hidden sm:block">{today}</p>
       </div>
 
       <div className="hidden md:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-60">
-        <Search size={14} className="text-gray-400" />
+        <Search size={14} className="text-gray-500" />
         <input
           type="text"
           placeholder="Search..."
-          className="bg-transparent text-sm text-gray-700 placeholder-gray-400 outline-none w-full"
+          className="bg-transparent text-sm text-gray-700 placeholder-gray-500 outline-none w-full"
         />
       </div>
 
-      <div className="hidden sm:flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 font-medium">
-        <Sun size={13} />
-        108°F Phoenix
+      <div
+        title={weatherTitle(weather)}
+        className={cn(
+          'hidden sm:flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 font-medium border',
+          weather.heatAdvisory
+            ? 'text-amber-700 bg-amber-50 border-amber-100'
+            : 'text-gray-600 bg-gray-50 border-gray-200',
+        )}
+      >
+        {weather.heatAdvisory ? <Sun size={13} /> : <Thermometer size={13} />}
+        {weather.temperatureF}°F {weather.city}
       </div>
 
       <button className="relative p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors">
         <Bell size={18} />
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand rounded-full" />
+        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-600 rounded-full" />
       </button>
 
-      <div className="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center text-sm font-semibold flex-shrink-0 cursor-pointer select-none">
+      <div className="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0 cursor-pointer select-none">
         FS
       </div>
     </header>

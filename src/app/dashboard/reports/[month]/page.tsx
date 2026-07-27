@@ -7,7 +7,7 @@ import {
 import MonthJobsTable from '@/components/reports/MonthJobsTable'
 import DownloadReportButton from '@/components/reports/DownloadReportButton'
 import { invoiceStatusBadge, qbStatusBadge } from '@/components/ui/Badge'
-import { formatCurrency, formatCurrencyFull } from '@/lib/utils'
+import { formatCurrency, formatCurrencyFull, avatarStyle } from '@/lib/utils'
 import { formatDateShort, isValidMonthKey } from '@/lib/format'
 import { getMonthReport } from '@/lib/queries/reports'
 import { getCompany } from '@/lib/tenant'
@@ -35,7 +35,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
       <div className="flex items-center justify-between gap-3 flex-wrap print:hidden">
         <Link
           href="/dashboard/reports"
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors min-h-[44px]"
         >
           <ArrowLeft size={15} /> All reports
         </Link>
@@ -46,16 +46,16 @@ export default async function MonthReportPage({ params }: { params: { month: str
       <div className="bg-gray-900 rounded-2xl px-7 py-7 text-white print:break-inside-avoid">
         <div className="flex items-start justify-between gap-6 flex-wrap">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-brand">
+            <p className="text-xs font-semibold uppercase tracking-widest text-brand-200">
               {company.name} · Monthly Report
             </p>
             <h1 className="text-3xl font-semibold mt-1.5">{report.label}</h1>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-sm text-gray-200 mt-1">
               Generated from {stats.jobsCompleted} completed jobs and {stats.invoicesIssued} invoices
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-200">
               Total Revenue
             </p>
             <p className="text-5xl font-semibold leading-none mt-1.5">
@@ -68,9 +68,9 @@ export default async function MonthReportPage({ params }: { params: { month: str
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-7 pt-6 border-t border-white/10">
           {quickStats.map(s => (
             <div key={s.label}>
-              <div className="flex items-center gap-1.5 text-gray-400">
+              <div className="flex items-center gap-1.5 text-gray-200">
                 <s.icon size={12} />
-                <p className="text-[11px] uppercase tracking-wide">{s.label}</p>
+                <p className="text-xs uppercase tracking-wide">{s.label}</p>
               </div>
               <p className={`text-xl font-semibold mt-1 ${s.alert ? 'text-amber-300' : 'text-white'}`}>
                 {s.value}
@@ -84,7 +84,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 print:break-inside-avoid">
         <div className="bg-white rounded-2xl border border-gray-100 p-5">
           <h3 className="font-semibold text-gray-900">Revenue by Service Type</h3>
-          <p className="text-xs text-gray-400 mt-0.5 mb-5">Share of {formatCurrency(report.totalRevenue)}</p>
+          <p className="text-xs text-gray-500 mt-0.5 mb-5">Share of {formatCurrency(report.totalRevenue)}</p>
           <div className="space-y-4">
             {report.byCategory.map(c => (
               <div key={c.category}>
@@ -92,11 +92,11 @@ export default async function MonthReportPage({ params }: { params: { month: str
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.color }} />
                     <span className="text-sm font-medium text-gray-700">{c.name}</span>
-                    <span className="text-xs text-gray-400">{c.jobs} jobs</span>
+                    <span className="text-xs text-gray-500">{c.jobs} jobs</span>
                   </div>
                   <div className="text-right">
                     <span className="text-sm font-semibold text-gray-900">{formatCurrency(c.amount)}</span>
-                    <span className="text-xs text-gray-400 ml-2 tabular-nums">{c.percent.toFixed(1)}%</span>
+                    <span className="text-xs text-gray-500 ml-2 tabular-nums">{c.percent.toFixed(1)}%</span>
                   </div>
                 </div>
                 <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
@@ -105,20 +105,20 @@ export default async function MonthReportPage({ params }: { params: { month: str
               </div>
             ))}
             {report.byCategory.length === 0 && (
-              <p className="text-sm text-gray-400">No completed work this month.</p>
+              <p className="text-sm text-gray-500">No completed work this month.</p>
             )}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 p-5">
           <h3 className="font-semibold text-gray-900">Revenue by Technician</h3>
-          <p className="text-xs text-gray-400 mt-0.5 mb-5">Who brought in what</p>
+          <p className="text-xs text-gray-500 mt-0.5 mb-5">Who brought in what</p>
           <div className="space-y-3.5">
             {report.byTechnician.map(t => (
               <div key={t.id} className="flex items-center gap-3">
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                  style={{ backgroundColor: t.color }}
+                  style={avatarStyle(t.color)}
                 >
                   {t.initials}
                 </div>
@@ -136,7 +136,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
                         style={{ width: `${t.percent}%`, backgroundColor: t.color }}
                       />
                     </div>
-                    <span className="text-[11px] text-gray-400 w-16 text-right">
+                    <span className="text-xs text-gray-500 w-16 text-right">
                       {t.jobs} jobs · {t.percent.toFixed(0)}%
                     </span>
                   </div>
@@ -144,7 +144,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
               </div>
             ))}
             {report.byTechnician.length === 0 && (
-              <p className="text-sm text-gray-400">No technician revenue recorded.</p>
+              <p className="text-sm text-gray-500">No technician revenue recorded.</p>
             )}
           </div>
         </div>
@@ -157,16 +157,16 @@ export default async function MonthReportPage({ params }: { params: { month: str
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden print:break-inside-auto">
         <div className="px-5 py-4 border-b border-gray-50">
           <h3 className="font-semibold text-gray-900">Invoices Issued</h3>
-          <p className="text-xs text-gray-400 mt-0.5">{report.invoices.length} invoices this month</p>
+          <p className="text-xs text-gray-500 mt-0.5">{report.invoices.length} invoices this month</p>
         </div>
-        <div className="overflow-x-auto max-h-[480px] overflow-y-auto print:max-h-none print:overflow-visible">
+        <div className="scroll-x max-h-[480px] overflow-y-auto print:max-h-none print:overflow-visible">
           <table className="w-full min-w-[760px]">
             <thead className="sticky top-0 bg-white z-10">
               <tr className="border-b border-gray-100">
                 {['Invoice', 'Customer', 'Issued', 'Due', 'QB Sync', 'Amount', 'Status'].map(h => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider first:pl-5 last:pr-5"
+                    className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider first:pl-5 last:pr-5"
                   >
                     {h}
                   </th>
@@ -176,7 +176,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
             <tbody className="divide-y divide-gray-50">
               {report.invoices.map(inv => (
                 <tr key={inv.id} className={`hover:bg-gray-50/70 transition-colors ${inv.overdue ? 'bg-red-50/40' : ''}`}>
-                  <td className="pl-5 pr-4 py-3 text-xs font-mono text-gray-400">{inv.number}</td>
+                  <td className="pl-5 pr-4 py-3 text-xs font-mono text-gray-500">{inv.number}</td>
                   <td className="px-4 py-3 text-sm font-medium text-gray-900">{inv.customer}</td>
                   <td className="px-4 py-3 text-xs text-gray-500">{formatDateShort(inv.issuedAt)}</td>
                   <td className={`px-4 py-3 text-xs font-medium ${inv.overdue ? 'text-red-600' : 'text-gray-500'}`}>
@@ -193,7 +193,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
               ))}
               {report.invoices.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-400">
+                  <td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-500">
                     No invoices issued this month
                   </td>
                 </tr>
@@ -230,9 +230,9 @@ export default async function MonthReportPage({ params }: { params: { month: str
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
               <h3 className="font-semibold text-gray-900">Payments Received</h3>
-              <p className="text-xs text-gray-400 mt-0.5">{report.payments.length} payments — money in</p>
+              <p className="text-xs text-gray-500 mt-0.5">{report.payments.length} payments — money in</p>
             </div>
-            <p className="text-lg font-semibold text-emerald-600">
+            <p className="text-lg font-semibold text-emerald-700">
               +{formatCurrency(report.paymentsTotal)}
             </p>
           </div>
@@ -245,7 +245,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
                       {formatDateShort(p.date)}
                     </td>
                     <td className="px-3 py-2.5 text-sm text-gray-900">{p.customer}</td>
-                    <td className="px-3 py-2.5 text-xs text-gray-400">{p.method}</td>
+                    <td className="px-3 py-2.5 text-xs text-gray-500">{p.method}</td>
                     <td className="px-5 py-2.5 text-sm font-semibold text-gray-900 text-right whitespace-nowrap">
                       {formatCurrencyFull(p.amount)}
                     </td>
@@ -253,7 +253,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
                 ))}
                 {report.payments.length === 0 && (
                   <tr>
-                    <td className="px-5 py-8 text-center text-sm text-gray-400">No payments this month</td>
+                    <td className="px-5 py-8 text-center text-sm text-gray-500">No payments this month</td>
                   </tr>
                 )}
               </tbody>
@@ -265,9 +265,9 @@ export default async function MonthReportPage({ params }: { params: { month: str
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
               <h3 className="font-semibold text-gray-900">Parts &amp; Equipment</h3>
-              <p className="text-xs text-gray-400 mt-0.5">{report.purchases.length} purchases — money out</p>
+              <p className="text-xs text-gray-500 mt-0.5">{report.purchases.length} purchases — money out</p>
             </div>
-            <p className="text-lg font-semibold text-red-500">
+            <p className="text-lg font-semibold text-red-600">
               −{formatCurrency(report.purchasesTotal)}
             </p>
           </div>
@@ -281,7 +281,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
                     </td>
                     <td className="px-3 py-2.5">
                       <p className="text-sm text-gray-900 leading-snug">{p.item}</p>
-                      <p className="text-[11px] text-gray-400">
+                      <p className="text-xs text-gray-500">
                         {p.vendor}
                         {p.jobNumber ? ` · ${p.jobNumber}` : ''}
                       </p>
@@ -293,7 +293,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
                 ))}
                 {report.purchases.length === 0 && (
                   <tr>
-                    <td className="px-5 py-8 text-center text-sm text-gray-400">No purchases this month</td>
+                    <td className="px-5 py-8 text-center text-sm text-gray-500">No purchases this month</td>
                   </tr>
                 )}
               </tbody>
@@ -305,20 +305,20 @@ export default async function MonthReportPage({ params }: { params: { month: str
       {/* Net cash strip */}
       <div className="bg-white rounded-2xl border border-gray-100 px-6 py-5 flex items-center justify-between gap-6 flex-wrap print:break-inside-avoid">
         <div className="flex items-center gap-2">
-          <TrendingDown size={16} className="text-gray-400" />
+          <TrendingDown size={16} className="text-gray-500" />
           <p className="text-sm font-semibold text-gray-900">Cash movement this month</p>
         </div>
         <div className="flex items-center gap-8 flex-wrap">
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-gray-400">Collected</p>
-            <p className="text-lg font-semibold text-emerald-600">+{formatCurrency(stats.amountCollected)}</p>
+            <p className="text-xs uppercase tracking-wide text-gray-500">Collected</p>
+            <p className="text-lg font-semibold text-emerald-700">+{formatCurrency(stats.amountCollected)}</p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-gray-400">Parts &amp; equipment</p>
-            <p className="text-lg font-semibold text-red-500">−{formatCurrency(report.purchasesTotal)}</p>
+            <p className="text-xs uppercase tracking-wide text-gray-500">Parts &amp; equipment</p>
+            <p className="text-lg font-semibold text-red-600">−{formatCurrency(report.purchasesTotal)}</p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-gray-400">Net</p>
+            <p className="text-xs uppercase tracking-wide text-gray-500">Net</p>
             <p className={`text-lg font-semibold ${netCash >= 0 ? 'text-gray-900' : 'text-red-600'}`}>
               {formatCurrency(netCash)}
             </p>
@@ -330,7 +330,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden print:break-inside-avoid">
         <div className="px-5 py-4 border-b border-gray-50">
           <h3 className="font-semibold text-gray-900">Quotes Sent</h3>
-          <p className="text-xs text-gray-400 mt-0.5">
+          <p className="text-xs text-gray-500 mt-0.5">
             {quoteSummary.sent} sent · {quoteSummary.closeRate.toFixed(0)}% close rate
           </p>
         </div>
@@ -356,14 +356,14 @@ export default async function MonthReportPage({ params }: { params: { month: str
           ))}
         </div>
 
-        <div className="overflow-x-auto max-h-[360px] overflow-y-auto print:max-h-none print:overflow-visible border-t border-gray-50">
+        <div className="scroll-x max-h-[360px] overflow-y-auto print:max-h-none print:overflow-visible border-t border-gray-50">
           <table className="w-full min-w-[620px]">
             <thead className="sticky top-0 bg-white z-10">
               <tr className="border-b border-gray-100">
                 {['Quote', 'Customer', 'Sent', 'Tier chosen', 'Value', 'Status'].map(h => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider first:pl-5 last:pr-5"
+                    className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider first:pl-5 last:pr-5"
                   >
                     {h}
                   </th>
@@ -373,7 +373,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
             <tbody className="divide-y divide-gray-50">
               {report.quotes.map(q => (
                 <tr key={q.id} className="hover:bg-gray-50/70 transition-colors">
-                  <td className="pl-5 pr-4 py-3 text-xs font-mono text-gray-400">{q.number}</td>
+                  <td className="pl-5 pr-4 py-3 text-xs font-mono text-gray-500">{q.number}</td>
                   <td className="px-4 py-3 text-sm font-medium text-gray-900">{q.customer}</td>
                   <td className="px-4 py-3 text-xs text-gray-500">{formatDateShort(q.sentAt)}</td>
                   <td className="px-4 py-3 text-sm text-gray-600 capitalize">{q.selectedTier ?? '—'}</td>
@@ -395,7 +395,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
               ))}
               {report.quotes.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-400">
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-500">
                     No quotes sent this month
                   </td>
                 </tr>
@@ -405,7 +405,7 @@ export default async function MonthReportPage({ params }: { params: { month: str
         </div>
       </div>
 
-      <p className="text-[11px] text-gray-400 text-center pb-2">
+      <p className="text-xs text-gray-600 text-center pb-2">
         {company.name} · {report.label} · Generated {new Date().toLocaleDateString('en-US', { dateStyle: 'long' })} · All
         figures computed from the operations database.
       </p>

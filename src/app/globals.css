@@ -35,3 +35,38 @@ body {
   .print\:break-inside-avoid { break-inside: avoid; }
   @page { margin: 12mm; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   Legibility floor — this dashboard is read across a desk by people who are not
+   looking for small print.
+   --------------------------------------------------------------------------- */
+
+/* Never allow the page itself to scroll sideways; wide tables scroll in their
+   own container instead. */
+html, body { max-width: 100%; overflow-x: hidden; }
+
+@media (max-width: 640px) {
+  .text-xs { font-size: 14px !important; line-height: 1.3rem !important; }
+  .text-sm { font-size: 15px !important; line-height: 1.45rem !important; }
+}
+
+/* Touch devices get real tap targets. */
+@media (pointer: coarse) {
+  button, select, [role="button"] { min-height: 44px; }
+  select { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  /* Links are tap targets too — "View all", month names, nav items. */
+  main a[href], nav a[href] {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* …except links sitting inside a line of prose, which should stay inline. */
+  p > a[href] { min-height: 0; display: inline; }
+}
+
+/* Any horizontally scrolling region gets a visible, grabbable scrollbar so it's
+   obvious there's more to the right. */
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll-x::-webkit-scrollbar { height: 8px; }
+.scroll-x::-webkit-scrollbar-thumb { background: #C7C6C1; border-radius: 4px; }

@@ -15,7 +15,7 @@ export default function JobStatusPie({ data }: JobStatusPieProps) {
       </div>
       <div className="flex-1 h-52 mt-2">
         {data.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-sm text-gray-400">
+          <div className="h-full flex items-center justify-center text-sm text-gray-500">
             No completed jobs yet
           </div>
         ) : (
@@ -28,7 +28,7 @@ export default function JobStatusPie({ data }: JobStatusPieProps) {
               </Pie>
               <Tooltip
                 formatter={(v: number, _name, item) => [`${v}% · ${item.payload.count} jobs`, '']}
-                contentStyle={{ borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 13 }}
+                contentStyle={{ borderRadius: 10, border: '1px solid #D1D5DB', fontSize: 14 }}
               />
               <Legend
                 layout="vertical"
@@ -36,7 +36,7 @@ export default function JobStatusPie({ data }: JobStatusPieProps) {
                 align="right"
                 iconType="circle"
                 iconSize={8}
-                formatter={value => <span style={{ fontSize: 12, color: '#6B7280' }}>{value}</span>}
+                formatter={value => <span style={{ fontSize: 14, color: '#374151' }}>{value}</span>}
               />
             </PieChart>
           </ResponsiveContainer>

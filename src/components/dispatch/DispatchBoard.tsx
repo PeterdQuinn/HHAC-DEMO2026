@@ -7,7 +7,6 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  TouchSensor,
   closestCorners,
   useDroppable,
   useSensor,
@@ -18,7 +17,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { AlertTriangle, Inbox, Loader2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, avatarStyle } from '@/lib/utils'
 import { assignJob, setJobState } from '@/app/actions/dispatch'
 import SortableJobCard, { JobCardBody } from '@/components/dispatch/JobCard'
 import type { DispatchJob, DispatchTech, DispatchState } from '@/lib/queries/dispatch'
@@ -57,13 +56,16 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-  // Mouse/trackpad: 5px of travel before a drag starts, so clicking the handle
-  // still works and the card doesn't jump on a twitchy trackpad.
-  // Touch: a short press-and-hold instead, so a finger can still scroll the
-  // board without dragging a card by accident.
+  // One PointerSensor covers mouse, trackpad, pen and touch, because pointer
+  // events unify all four. Adding a separate TouchSensor alongside it was tried
+  // and made the two contend for the same gesture — mouse drags stopped
+  // registering. Touch drag is confined to the grip handle, which sets
+  // touch-action:none, so the rest of the board still scrolls with a finger.
+  //
+  // 5px of travel before a drag starts: a click still works, and the card
+  // doesn't jump on a twitchy trackpad.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
@@ -172,22 +174,24 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
         {/* Status strip */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm text-gray-500">
-              {queue.length} unassigned · {optimisticJobs.length} jobs today
+            <span className="text-base font-semibold text-gray-900">
+              {queue.length} job{queue.length === 1 ? '' : 's'} waiting for a technician
             </span>
+            <span className="text-sm text-gray-600">{optimisticJobs.length} jobs today</span>
             {conflictCount > 0 && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
-                <AlertTriangle size={13} /> {conflictCount} scheduling conflict{conflictCount === 1 ? '' : 's'}
+                <AlertTriangle size={15} /> {conflictCount} double-booked job{conflictCount === 1 ? '' : 's'}
               </span>
             )}
             {pending && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-gray-400">
-                <Loader2 size={12} className="animate-spin" /> saving…
+              <span className="inline-flex items-center gap-1.5 text-sm text-gray-600">
+                <Loader2 size={14} className="animate-spin" /> saving…
               </span>
             )}
           </div>
-          <p className="text-xs text-gray-400">
-            Drag a card by its handle onto a tech, or use the dropdown.
+          <p className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+            <span className="font-semibold text-gray-900">To move a job:</span> drag it by the
+            ⠿ handle onto a technician — or pick a name from the dropdown on the card.
           </p>
         </div>
 
@@ -203,12 +207,12 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
             testId="dispatch-queue"
             header={
               <div className="flex items-center gap-2 mb-3">
-                <Inbox size={15} className="text-gray-400" />
-                <h3 className="font-semibold text-gray-900 text-sm">Unassigned Queue</h3>
+                <Inbox size={18} className="text-gray-600" />
+                <h3 className="font-semibold text-gray-900 text-base">Waiting for a Tech</h3>
                 <span
                   className={cn(
-                    'ml-auto text-xs font-semibold px-2 py-0.5 rounded-full',
-                    queue.length > 0 ? 'bg-brand text-white' : 'bg-gray-100 text-gray-400',
+                    'ml-auto text-sm font-bold px-2.5 py-1 rounded-full',
+                    queue.length > 0 ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-700',
                   )}
                 >
                   {queue.length}
@@ -216,7 +220,7 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
               </div>
             }
             variant="queue"
-            emptyText="Everything is assigned. Drag a job here to pull its tech off."
+            emptyText="Every job has a technician. Drag a job here to take its tech off it."
             items={queue.map(j => j.id)}
           >
             {queue.map(job => (
@@ -238,22 +242,22 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
                   dragging={!!activeId}
                   testId={`tech-column-${tech.id}`}
                   hasConflict={hasConflict}
-                  emptyText="Drop a job here"
+                  emptyText="Drop a job here to assign it"
                   items={list.map(j => j.id)}
                   header={
                     <div className="flex items-center gap-2.5 mb-3">
                       <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                        style={{ backgroundColor: tech.color }}
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
+                        style={avatarStyle(tech.color)}
                       >
                         {tech.initials}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-gray-900 truncate">{tech.name}</p>
-                        <p className="text-[11px] text-gray-400 capitalize">{tech.status.replace('-', ' ')}</p>
+                        <p className="text-base font-semibold text-gray-900 truncate">{tech.name}</p>
+                        <p className="text-sm text-gray-600 capitalize">{tech.status.replace('-', ' ')}</p>
                       </div>
-                      {hasConflict && <AlertTriangle size={14} className="text-red-500 flex-shrink-0" />}
-                      <span className="text-[11px] text-gray-400 flex-shrink-0">{active.length} active</span>
+                      {hasConflict && <AlertTriangle size={14} className="text-red-600 flex-shrink-0" />}
+                      <span className="text-sm font-medium text-gray-600 flex-shrink-0 whitespace-nowrap">{active.length} active</span>
                     </div>
                   }
                 >
@@ -270,7 +274,7 @@ export default function DispatchBoard({ jobs, technicians }: Props) {
       {/* The card that follows the cursor — smooth, lifted, no native ghost. */}
       <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)' }}>
         {activeJob ? (
-          <div className="w-[280px] cursor-grabbing">
+          <div className="w-[300px] cursor-grabbing">
             <JobCardBody {...cardProps(activeJob, activeJob.state === 'unassigned')} dragging />
           </div>
         ) : null}
@@ -327,8 +331,8 @@ function Lane({
           {items.length === 0 && (
             <p
               className={cn(
-                'text-[11px] text-center py-5 rounded-xl border border-dashed transition-colors',
-                isOver ? 'text-brand border-brand bg-brand-50/60' : 'text-gray-300 border-gray-150',
+                'text-sm text-center py-7 rounded-xl border-2 border-dashed transition-colors',
+                isOver ? 'text-brand-600 border-brand bg-brand-50/60' : 'text-gray-500 border-gray-150',
               )}
             >
               {emptyText}

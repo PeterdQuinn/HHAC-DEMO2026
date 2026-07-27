@@ -10,9 +10,9 @@ import type { DispatchJob, DispatchState } from '@/lib/queries/dispatch'
 export const NEXT_STATE: Partial<
   Record<DispatchState, { label: string; status: 'EN_ROUTE' | 'IN_PROGRESS' | 'COMPLETED' }>
 > = {
-  assigned: { label: 'Send en route', status: 'EN_ROUTE' },
-  'en-route': { label: 'Mark on site', status: 'IN_PROGRESS' },
-  'on-site': { label: 'Complete job', status: 'COMPLETED' },
+  assigned: { label: 'On the way', status: 'EN_ROUTE' },
+  'en-route': { label: 'Arrived', status: 'IN_PROGRESS' },
+  'on-site': { label: 'Finished', status: 'COMPLETED' },
 }
 
 interface Props {
@@ -54,7 +54,7 @@ export function JobCardBody({
     <div
       data-testid={`job-card-${job.number}`}
       className={cn(
-        'group rounded-xl border bg-white p-3 transition-shadow',
+        'group rounded-xl border bg-white p-3.5 transition-shadow',
         dragging && 'shadow-xl ring-2 ring-brand/30 rotate-[1.5deg] cursor-grabbing',
         conflicted ? 'border-red-300 bg-red-50/50'
           : justReturned ? 'border-brand ring-2 ring-brand/20 bg-brand-50/50'
@@ -70,31 +70,32 @@ export function JobCardBody({
             {...(listeners ?? {})}
             {...(attributes ?? {})}
             aria-label={`Drag ${job.number} to reassign`}
+            title="Drag to move this job to another technician"
             // touch-action:none lets a finger drag the card instead of scrolling.
             style={{ touchAction: 'none' }}
-            className="text-gray-300 group-hover:text-gray-500 mt-0.5 flex-shrink-0 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-brand/40 rounded"
+            className="flex items-center justify-center min-w-[40px] min-h-[40px] -ml-1 -mt-1 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200 flex-shrink-0 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-brand/50 transition-colors"
           >
-            <GripVertical size={14} />
+            <GripVertical size={20} />
           </button>
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {job.isEmergency && <Flame size={12} className="text-red-500 flex-shrink-0" />}
-            <span className="text-[11px] font-mono text-gray-400">{job.number}</span>
+            {job.isEmergency && <Flame size={14} className="text-red-600 flex-shrink-0" />}
+            <span className="text-xs font-mono text-gray-500">{job.number}</span>
             <span className="text-sm font-medium text-gray-900 truncate">{job.customer}</span>
           </div>
           <p className="text-xs text-gray-500 mt-0.5">{job.serviceType}</p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
-              <Clock size={10} /> {job.timeLabel}
+            <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+              <Clock size={13} /> {job.timeLabel}
             </span>
             {job.address && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-gray-400 truncate max-w-[150px]">
-                <MapPin size={10} /> {job.address.split(',')[0]}
+              <span className="inline-flex items-center gap-1 text-xs text-gray-500 truncate max-w-[180px]">
+                <MapPin size={13} /> {job.address.split(',')[0]}
               </span>
             )}
             {job.amount > 0 && (
-              <span className="text-[11px] font-medium text-gray-600">{formatCurrency(job.amount)}</span>
+              <span className="text-xs font-medium text-gray-600">{formatCurrency(job.amount)}</span>
             )}
           </div>
         </div>
@@ -102,19 +103,19 @@ export function JobCardBody({
       </div>
 
       {conflicted && (
-        <div className="mt-2 flex items-start gap-1.5 text-[11px] text-red-700 bg-red-100 border border-red-200 rounded-lg px-2 py-1.5">
-          <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" />
-          <span>Overlaps {job.conflictsWith.join(', ')} — same tech, same time slot.</span>
+        <div className="mt-2 flex items-start gap-1.5 text-xs text-red-700 bg-red-100 border border-red-200 rounded-lg px-2 py-1.5">
+          <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
+          <span>Same time as {job.conflictsWith.join(', ')} — this tech can't be in two places at once.</span>
         </div>
       )}
 
       {justReturned && (
-        <p className="mt-2 text-[11px] font-medium text-brand">Returned to queue — needs a technician.</p>
+        <p className="mt-2 text-xs font-medium text-brand-600">Back in the queue — needs a technician.</p>
       )}
 
       {job.lastAssignedFrom && !justReturned && (
-        <p className="mt-2 text-[11px] text-gray-400 flex items-center gap-1">
-          <Undo2 size={10} /> Reassigned from {job.lastAssignedFrom}
+        <p className="mt-2 text-xs text-gray-500 flex items-center gap-1">
+          <Undo2 size={13} /> Reassigned from {job.lastAssignedFrom}
           {job.lastAssignedAt &&
             ` at ${new Date(job.lastAssignedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`}
         </p>
@@ -127,9 +128,9 @@ export function JobCardBody({
             onChange={e => onAssign(job.id, e.target.value || null)}
             disabled={pending}
             aria-label={`Assigned tech for ${job.number}`}
-            className="text-[11px] border border-gray-200 rounded-lg px-2 py-1 bg-white text-gray-700 outline-none focus:border-brand disabled:opacity-50 max-w-[140px]"
+            className="text-sm border border-gray-300 rounded-lg px-2.5 py-2 bg-white text-gray-800 font-medium outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-50 max-w-[170px]"
           >
-            <option value="">— Unassigned —</option>
+            <option value="">Not assigned yet</option>
             {technicians.map(t => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
@@ -139,9 +140,9 @@ export function JobCardBody({
             <button
               onClick={() => onAdvance(job.id, next.status)}
               disabled={pending}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:text-brand-600 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-white hover:bg-brand-600 border border-brand-200 bg-brand-50 rounded-lg px-3 py-2 transition-colors disabled:opacity-50"
             >
-              {next.label} <ArrowRight size={10} />
+              {next.label} <ArrowRight size={14} />
             </button>
           )}
         </div>

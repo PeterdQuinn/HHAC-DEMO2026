@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check, Printer, Star, ShieldCheck, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
+import { cn, avatarStyle } from '@/lib/utils'
 import { formatCurrencyFull } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 import type { BuiltQuote, TierKey } from '@/lib/queries/pricebook'
@@ -28,7 +28,7 @@ interface Props {
 
 const TIER_STYLES: Record<TierKey, { ring: string; chip: string; bar: string }> = {
   bronze: { ring: 'border-amber-200', chip: 'bg-amber-100 text-amber-800', bar: 'bg-amber-400' },
-  silver: { ring: 'border-brand', chip: 'bg-brand text-white', bar: 'bg-brand' },
+  silver: { ring: 'border-brand', chip: 'bg-brand-600 text-white', bar: 'bg-brand' },
   gold: { ring: 'border-violet-300', chip: 'bg-violet-100 text-violet-800', bar: 'bg-violet-500' },
 }
 
@@ -45,13 +45,13 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
       <div className="flex items-center justify-between gap-3 flex-wrap print:hidden">
         <Link
           href="/dashboard/jobs"
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors min-h-[44px]"
         >
           <ArrowLeft size={15} /> Back to Jobs
         </Link>
         <button
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-5 py-3 rounded-xl transition-colors"
         >
           <Printer size={15} /> Print / Save PDF
         </button>
@@ -72,23 +72,23 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-brand">Proposal</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">Proposal</p>
             <p className="text-lg font-semibold text-gray-900 mt-0.5 font-mono">{quoteNumber}</p>
-            <p className="text-xs text-gray-400 mt-1">Prepared {formatDate(new Date().toISOString())}</p>
-            <p className="text-xs text-gray-400">Valid through {formatDate(validUntil)}</p>
+            <p className="text-xs text-gray-500 mt-1">Prepared {formatDate(new Date().toISOString())}</p>
+            <p className="text-xs text-gray-500">Valid through {formatDate(validUntil)}</p>
           </div>
         </div>
 
         {/* Customer + job */}
         <div className="px-7 py-5 grid grid-cols-1 sm:grid-cols-3 gap-6 border-b border-gray-100 bg-gray-50/60">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">Prepared for</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-1.5">Prepared for</p>
             <p className="text-sm font-semibold text-gray-900">{job.customer.name}</p>
             <p className="text-xs text-gray-500 mt-0.5">{job.customer.address ?? job.address}</p>
             <p className="text-xs text-gray-500">{job.customer.phone}</p>
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">Scope of work</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-1.5">Scope of work</p>
             <p className="text-sm font-semibold text-gray-900">{job.serviceType}</p>
             <p className="text-xs text-gray-500 mt-0.5">
               {job.categoryName} · Job {job.number}
@@ -96,12 +96,12 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
             {job.notes && <p className="text-xs text-gray-500 mt-0.5">{job.notes}</p>}
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">Your technician</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-1.5">Your technician</p>
             {job.technician ? (
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                  style={{ backgroundColor: job.technician.color }}
+                  style={avatarStyle(job.technician.color)}
                 >
                   {job.technician.initials}
                 </div>
@@ -111,7 +111,7 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-400">To be assigned</p>
+              <p className="text-sm text-gray-500">To be assigned</p>
             )}
           </div>
         </div>
@@ -146,13 +146,13 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
                   <div className={cn('h-1.5 w-full', isSelected ? styles.bar : 'bg-gray-100')} />
 
                   {isRecommended && (
-                    <div className="absolute top-3 right-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-brand text-white px-2 py-1 rounded-full">
+                    <div className="absolute top-3 right-3 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider bg-brand-600 text-white px-2 py-1 rounded-full">
                       <Star size={9} fill="white" /> Most popular
                     </div>
                   )}
 
                   <div className="px-5 pt-5 pb-4">
-                    <span className={cn('inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full', styles.chip)}>
+                    <span className={cn('inline-block text-xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full', styles.chip)}>
                       {tier.tagline}
                     </span>
                     <h3 className="text-lg font-semibold text-gray-900 mt-2.5">{tier.name}</h3>
@@ -163,7 +163,7 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
                     <p className="text-3xl font-semibold text-gray-900 leading-none">
                       {formatCurrencyFull(tier.total)}
                     </p>
-                    <p className="text-xs text-gray-400 mt-1.5">
+                    <p className="text-xs text-gray-500 mt-1.5">
                       or about <span className="font-semibold text-gray-600">${tier.monthly}/mo</span> financed over 60 months
                     </p>
                   </div>
@@ -183,7 +183,7 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
 
                   {/* Line items */}
                   <div className="mt-auto border-t border-gray-100 px-5 py-4 bg-gray-50/60">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">
                       What&apos;s included
                     </p>
                     <div className="space-y-1.5">
@@ -216,7 +216,7 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
                   <div
                     className={cn(
                       'px-5 py-3 text-center text-xs font-semibold transition-colors',
-                      isSelected ? 'bg-gray-900 text-white' : 'bg-white text-gray-400',
+                      isSelected ? 'bg-gray-900 text-white' : 'bg-white text-gray-500',
                     )}
                   >
                     {isSelected ? '✓ Selected' : 'Select this option'}
@@ -231,23 +231,23 @@ export default function QuotePresenter({ quote, job, company, quoteNumber, valid
         <div className="px-7 py-6 border-t border-gray-100 bg-gray-50/60 print:break-inside-avoid">
           <div className="flex items-end justify-between gap-8 flex-wrap">
             <div className="flex-1 min-w-[240px]">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">
                 Approval
               </p>
               <div className="border-b border-gray-300 h-9" />
-              <p className="text-xs text-gray-400 mt-1.5">Customer signature &amp; date</p>
+              <p className="text-xs text-gray-500 mt-1.5">Customer signature &amp; date</p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+              <p className="text-xs font-semibold uppercase tracking-widest text-gray-500">
                 Selected option
               </p>
               <p className="text-lg font-semibold text-gray-900 mt-0.5 capitalize">{selected}</p>
-              <p className="text-3xl font-semibold text-brand leading-none mt-1">
+              <p className="text-3xl font-semibold text-brand-600 leading-none mt-1">
                 {formatCurrencyFull(quote.tiers.find(t => t.key === selected)?.total ?? 0)}
               </p>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-5 leading-relaxed">
+          <p className="text-xs text-gray-500 mt-5 leading-relaxed">
             Pricing is drawn live from the {company.name} pricebook and holds through{' '}
             {formatDate(validUntil)}. Permits and code-required upgrades, if any, are quoted separately.
           </p>

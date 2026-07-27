@@ -18,7 +18,7 @@ export default function RevenueChart({ data, total }: RevenueChartProps) {
         </div>
         <div className="text-right">
           <p className="text-xl font-semibold text-gray-900">{formatCurrency(total)}</p>
-          <p className="text-xs text-gray-400 font-medium">last 7 days</p>
+          <p className="text-xs text-gray-500 font-medium">last 7 days</p>
         </div>
       </div>
       <div className="mt-4 h-52">
@@ -31,9 +31,9 @@ export default function RevenueChart({ data, total }: RevenueChartProps) {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEC" />
-            <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="day" tick={{ fontSize: 14, fill: '#4B5563' }} axisLine={false} tickLine={false} />
             <YAxis
-              tick={{ fontSize: 12, fill: '#9CA3AF' }}
+              tick={{ fontSize: 14, fill: '#4B5563' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={v => `$${(v / 1000).toFixed(0)}k`}
@@ -41,7 +41,7 @@ export default function RevenueChart({ data, total }: RevenueChartProps) {
             <Tooltip
               formatter={(v: number) => [formatCurrency(v), 'Revenue']}
               labelStyle={{ fontWeight: 600, color: '#111' }}
-              contentStyle={{ borderRadius: 12, border: '1px solid #E5E7EB', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', fontSize: 13 }}
+              contentStyle={{ borderRadius: 12, border: '1px solid #E5E7EB', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', fontSize: 14 }}
             />
             <Area type="monotone" dataKey="revenue" stroke="#E8581A" strokeWidth={2.5} fill="url(#revGrad)" dot={false} activeDot={{ r: 5, fill: '#E8581A' }} />
           </AreaChart>

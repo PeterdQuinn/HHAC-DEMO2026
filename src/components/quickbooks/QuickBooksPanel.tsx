@@ -47,7 +47,7 @@ export function ConnectQuickBooksButton({ className }: { className?: string }) {
       disabled={stage !== 'idle'}
       className={
         className ??
-        'inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#2CA01C] hover:bg-[#248016] disabled:opacity-90 px-5 py-2.5 rounded-xl transition-colors'
+        'inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#2CA01C] hover:bg-[#248016] disabled:opacity-90 px-5 py-3 rounded-xl transition-colors'
       }
     >
       {busy ? <Loader2 size={15} className="animate-spin" /> : stage === 'done' ? <CheckCircle2 size={15} /> : <Link2 size={15} />}
@@ -82,10 +82,10 @@ export function QuickBooksGate({ title, description, preview }: GateProps) {
       <div className="flex items-center justify-center gap-3 mt-7 flex-wrap">
         {items.map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex items-center gap-2.5 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5">
-            <Icon size={15} className="text-gray-400" />
+            <Icon size={15} className="text-gray-500" />
             <div className="text-left">
               <p className="text-sm font-semibold text-gray-900 leading-none">{value.toLocaleString()}</p>
-              <p className="text-[11px] text-gray-400 mt-0.5">{label}</p>
+              <p className="text-xs text-gray-500 mt-0.5">{label}</p>
             </div>
           </div>
         ))}
@@ -94,7 +94,7 @@ export function QuickBooksGate({ title, description, preview }: GateProps) {
       <div className="mt-7">
         <ConnectQuickBooksButton />
       </div>
-      <p className="text-[11px] text-gray-400 mt-3">
+      <p className="text-xs text-gray-500 mt-3">
         Demo action — imports from this app&apos;s own database. No Intuit OAuth.
       </p>
     </div>
@@ -125,7 +125,7 @@ export function QuickBooksBanner({ lastSyncedAt, syncedInvoices, totalInvoices, 
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
         <p className="text-sm font-medium text-emerald-800">QuickBooks Connected</p>
-        <p className="text-xs text-emerald-600 hidden sm:block truncate">
+        <p className="text-xs text-emerald-700 hidden sm:block truncate">
           Last synced {relativeTime(lastSyncedAt)} · {syncedInvoices} of {totalInvoices} invoices synced
           {accountName ? ` · ${accountName}` : ''}
         </p>

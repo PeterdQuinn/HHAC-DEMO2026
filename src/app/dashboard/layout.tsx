@@ -1,15 +1,17 @@
 import DashboardShell from '@/components/layout/DashboardShell'
 import { getCompany } from '@/lib/tenant'
 import { getQuickBooksState, getQuickBooksCounts } from '@/lib/queries/integrations'
+import { getCurrentWeather } from '@/lib/integrations/weather'
 
 // The dashboard is live data end to end — never serve it from a static cache.
 export const dynamic = 'force-dynamic'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [company, quickbooks, counts] = await Promise.all([
-    getCompany(),
+  const company = await getCompany()
+  const [quickbooks, counts, weather] = await Promise.all([
     getQuickBooksState(),
     getQuickBooksCounts(),
+    getCurrentWeather(company.city, company.state),
   ])
 
   return (
@@ -21,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         accountName: quickbooks.accountName,
       }}
       counts={counts}
+      weather={weather}
     >
       {children}
     </DashboardShell>

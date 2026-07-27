@@ -1,4 +1,5 @@
 import CustomersTable from '@/components/customers/CustomersTable'
+import AddCustomerButton from '@/components/forms/AddCustomerButton'
 import { QuickBooksGate, QuickBooksBanner } from '@/components/quickbooks/QuickBooksPanel'
 import { formatCurrency } from '@/lib/utils'
 import { getCustomers, getCustomerStats } from '@/lib/queries/people'
@@ -28,6 +29,14 @@ export default async function CustomersPage() {
         accountName={qb.accountName}
       />
 
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">Your customers</h2>
+          <p className="text-sm text-gray-600 mt-0.5">Everyone on the books, and what they've spent with you.</p>
+        </div>
+        <AddCustomerButton />
+      </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: 'Total Customers', value: stats.count.toLocaleString() },
@@ -36,7 +45,7 @@ export default async function CustomersPage() {
           { label: 'Lifetime Revenue', value: formatCurrency(stats.totalRevenue) },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-2xl border border-gray-100 p-4">
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">{s.label}</p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{s.label}</p>
             <p className="text-2xl font-semibold text-gray-900 mt-1">{s.value}</p>
           </div>
         ))}

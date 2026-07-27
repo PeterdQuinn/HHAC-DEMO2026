@@ -1,13 +1,14 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
+import { getOperatingDay, utcDayStart } from '@/lib/operating-day'
+import { getTechnicians } from '@/lib/queries/people'
 import { num, categoryLabel, CATEGORY_COLORS, CATEGORY_ORDER } from '@/lib/format'
 
 const DAY = 86400000
 
 function startOfToday(): Date {
-  const now = new Date()
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  return utcDayStart(new Date())
 }
 
 export interface OverviewStats {
@@ -25,14 +26,12 @@ export interface OverviewStats {
 
 export const getOverviewStats = cache(async (): Promise<OverviewStats> => {
   const companyId = await getCompanyId()
-  const today = startOfToday()
-  const tomorrow = new Date(today.getTime() + DAY)
-  const yesterday = new Date(today.getTime() - DAY)
+  const { start: today, end: tomorrow, previousStart: yesterday } = await getOperatingDay(companyId)
 
   const [
     todayJobs,
     yesterdayJobs,
-    activeTechs,
+    technicians,
     totalTechs,
     openInvoices,
     emergencyQueued,
@@ -45,7 +44,9 @@ export const getOverviewStats = cache(async (): Promise<OverviewStats> => {
       where: { companyId, scheduledAt: { gte: yesterday, lt: today } },
       select: { amount: true, status: true },
     }),
-    prisma.technician.count({ where: { companyId, status: { in: ['ON_JOB', 'EN_ROUTE'] } } }),
+    // Derived from the board, not the stored status column, so the Overview
+    // count agrees with the technicians page and the dispatch lanes.
+    getTechnicians(),
     prisma.technician.count({ where: { companyId } }),
     prisma.invoice.findMany({
       where: { companyId, status: { not: 'PAID' } },
@@ -75,7 +76,7 @@ export const getOverviewStats = cache(async (): Promise<OverviewStats> => {
       yesterdayRevenue > 0 ? ((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100 : 0,
     jobsToday: todayJobs.filter(j => j.status !== 'CANCELLED').length,
     jobsYesterday: yesterdayJobs.filter(j => j.status !== 'CANCELLED').length,
-    activeTechs,
+    activeTechs: technicians.filter(t => t.status === 'on-job' || t.status === 'en-route').length,
     totalTechs,
     openInvoiceCount: openInvoices.length,
     outstandingAmount: openInvoices.reduce((a, i) => a + num(i.amount), 0),

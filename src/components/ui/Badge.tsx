@@ -47,7 +47,9 @@ export function jobStatusBadge(status: string) {
     case 'completed':   return <Badge variant="green"  dot>{status}</Badge>
     case 'in-progress': return <Badge variant="blue"   dot>on site</Badge>
     case 'en-route':    return <Badge variant="orange" dot>en route</Badge>
-    case 'dispatched':  return <Badge variant="purple" dot>{status}</Badge>
+    // The board calls a dispatched job "assigned"; same state, same badge.
+    case 'dispatched':
+    case 'assigned':    return <Badge variant="purple" dot>{status}</Badge>
     case 'pending':     return <Badge variant="amber"  dot>{status}</Badge>
     case 'cancelled':   return <Badge variant="gray"   dot>{status}</Badge>
     default:            return <Badge variant="gray">{status}</Badge>

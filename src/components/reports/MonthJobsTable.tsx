@@ -47,24 +47,24 @@ export default function MonthJobsTable({ jobs }: { jobs: Job[] }) {
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between flex-wrap gap-2">
         <div>
           <h3 className="font-semibold text-gray-900">Jobs This Month</h3>
-          <p className="text-xs text-gray-400 mt-0.5">
+          <p className="text-xs text-gray-500 mt-0.5">
             Every job on the board — {jobs.length} total
           </p>
         </div>
         <p className="text-sm font-semibold text-gray-900">{formatCurrency(total)}</p>
       </div>
 
-      <div className="overflow-x-auto max-h-[560px] overflow-y-auto print:max-h-none print:overflow-visible">
+      <div className="scroll-x max-h-[560px] overflow-y-auto print:max-h-none print:overflow-visible">
         <table className="w-full min-w-[760px]">
           <thead className="sticky top-0 bg-white z-10">
             <tr className="border-b border-gray-100">
-              <th className="pl-5 pr-3 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <th className="pl-5 pr-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 Job
               </th>
               {COLUMNS.map(col => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider last:pr-5 ${
+                  className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider last:pr-5 ${
                     col.align === 'right' ? 'text-right' : 'text-left'
                   }`}
                 >
@@ -84,17 +84,17 @@ export default function MonthJobsTable({ jobs }: { jobs: Job[] }) {
           <tbody className="divide-y divide-gray-50">
             {sorted.map(job => (
               <tr key={job.id} className="hover:bg-gray-50/70 transition-colors">
-                <td className="pl-5 pr-3 py-3 text-xs font-mono text-gray-400">{job.number}</td>
+                <td className="pl-5 pr-3 py-3 text-xs font-mono text-gray-500">{job.number}</td>
                 <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">{formatDateShort(job.date)}</td>
                 <td className="px-4 py-3 text-sm font-medium text-gray-900">{job.customer}</td>
                 <td className="px-4 py-3 text-sm text-gray-600">{job.tech ?? '—'}</td>
                 <td className="px-4 py-3 text-sm text-gray-600">
                   {job.serviceType}
-                  <span className="text-xs text-gray-400 ml-1.5">{job.category}</span>
+                  <span className="text-xs text-gray-500 ml-1.5">{job.category}</span>
                 </td>
                 <td className="px-4 py-3">{jobStatusBadge(job.status)}</td>
                 <td className="px-5 py-3 text-sm font-semibold text-gray-900 text-right">
-                  {job.amount ? formatCurrency(job.amount) : <span className="text-gray-300">—</span>}
+                  {job.amount ? formatCurrency(job.amount) : <span className="text-gray-500">—</span>}
                 </td>
               </tr>
             ))}

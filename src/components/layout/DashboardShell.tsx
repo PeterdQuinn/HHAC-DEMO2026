@@ -3,15 +3,18 @@
 import { useState } from 'react'
 import Sidebar, { type SidebarQuickBooks } from '@/components/layout/Sidebar'
 import Header from '@/components/layout/Header'
+import type { WeatherNow } from '@/lib/integrations/weather'
 
 interface Props {
   companyName: string
   quickbooks: SidebarQuickBooks
   counts: { customers: number; invoices: number; pricebookItems: number; syncedInvoices: number }
+  /** Real conditions, read once in the layout and handed to the header. */
+  weather: WeatherNow
   children: React.ReactNode
 }
 
-export default function DashboardShell({ companyName, quickbooks, counts, children }: Props) {
+export default function DashboardShell({ companyName, quickbooks, counts, weather, children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -24,7 +27,7 @@ export default function DashboardShell({ companyName, quickbooks, counts, childr
         counts={counts}
       />
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        <Header onMenuClick={() => setMobileOpen(true)} />
+        <Header onMenuClick={() => setMobileOpen(true)} weather={weather} />
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
       </div>
     </div>

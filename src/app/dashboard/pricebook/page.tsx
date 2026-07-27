@@ -34,14 +34,14 @@ export default async function PricebookPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: 'Active Items', value: items.length.toLocaleString() },
-          { label: 'Quote-Tiered', value: tiered.length.toLocaleString(), sub: 'feed Bronze/Silver/Gold' },
+          { label: 'Used in Quotes', value: tiered.length.toLocaleString(), sub: 'Bronze / Silver / Gold options' },
           { label: 'Avg Margin', value: `${avgMargin.toFixed(0)}%` },
-          { label: 'Highest Priced', value: formatCurrencyFull(topPrice) },
+          { label: 'Most Expensive Item', value: formatCurrencyFull(topPrice) },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-2xl border border-gray-100 p-4">
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">{s.label}</p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{s.label}</p>
             <p className="text-2xl font-semibold text-gray-900 mt-1">{s.value}</p>
-            {s.sub && <p className="text-xs text-gray-400 mt-0.5">{s.sub}</p>}
+            {s.sub && <p className="text-xs text-gray-500 mt-0.5">{s.sub}</p>}
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
+import { getOperatingDay } from '@/lib/operating-day'
 import { num, jobStatusLabel, categoryLabel, type JobStatusLabel } from '@/lib/format'
 
 export type JobScope = 'today' | 'month' | 'all'
@@ -52,22 +53,15 @@ function toRow(j: JobWithRelations): JobRow {
   }
 }
 
-/** UTC day boundaries for "today" — matches how the seed stores dates. */
-function todayRange() {
-  const now = new Date()
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-  return { start, end: new Date(start.getTime() + 86400000) }
-}
-
 export const getJobs = cache(async (scope: JobScope = 'today'): Promise<JobRow[]> => {
   const companyId = await getCompanyId()
 
   let where: { companyId: string; scheduledAt?: { gte: Date; lt?: Date } } = { companyId }
   if (scope === 'today') {
-    const { start, end } = todayRange()
+    const { start, end } = await getOperatingDay(companyId)
     where = { companyId, scheduledAt: { gte: start, lt: end } }
   } else if (scope === 'month') {
-    const { end } = todayRange()
+    const { end } = await getOperatingDay(companyId)
     where = { companyId, scheduledAt: { gte: new Date(end.getTime() - 30 * 86400000), lt: end } }
   }
 
@@ -83,7 +77,7 @@ export const getJobs = cache(async (scope: JobScope = 'today'): Promise<JobRow[]
 
 export const getJobCountsByScope = cache(async () => {
   const companyId = await getCompanyId()
-  const { start, end } = todayRange()
+  const { start, end } = await getOperatingDay(companyId)
   const [today, month, all] = await Promise.all([
     prisma.job.count({ where: { companyId, scheduledAt: { gte: start, lt: end } } }),
     prisma.job.count({

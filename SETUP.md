@@ -17,16 +17,19 @@ cp .env.example .env
 ```
 
 Then fill in `.env`. In Supabase, click **Connect** at the top of the project
-dashboard to get both connection strings.
+dashboard to get both connection strings. `.env.example` lists every variable the
+app reads, with a comment on each; the table below is the short version.
 
 | Variable | Required | Where it comes from |
 |---|---|---|
 | `DATABASE_URL` | **yes** | Connect → **Transaction pooler** (port `6543`). Append `?pgbouncer=true&connection_limit=10&pool_timeout=20`. This is what the running app uses. |
 | `DIRECT_URL` | **yes** | Connect → **Direct connection** (port `5432`). Used by `prisma db push` and the seed — schema changes can't go through pgbouncer. |
 | `COMPANY_SLUG` | **yes** | Which company row this deployment serves. Any slug; the seed creates it. |
-| `COMPANY_NAME` | **yes** | Shown in the sidebar, quote letterhead and report footer. |
-| `COMPANY_PHONE` / `COMPANY_EMAIL` / `COMPANY_ADDRESS` / `COMPANY_CITY` / `COMPANY_STATE` / `COMPANY_TIMEZONE` | no | Company details on the quote presenter. Sensible defaults if omitted. |
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | no | **Not used.** Prisma talks straight to Postgres. Only needed if you later add Supabase Storage, Realtime or Auth. |
+| `COMPANY_NAME` | no | Sidebar, quote letterhead, browser tab. Defaults to *Full Stack Services LLC*. |
+| `COMPANY_PHONE` / `COMPANY_EMAIL` / `COMPANY_ADDRESS` / `COMPANY_CITY` / `COMPANY_STATE` / `COMPANY_TIMEZONE` | no | Company details on the quote presenter. `COMPANY_CITY` also drives the live weather reading. |
+| `WEATHER_*`, `HEAT_ADVISORY_THRESHOLD_F`, `DEMO_FORCE_*` | no | Live weather + the demo advisory switch. See [Weather](#weather--the-one-live-api) below. |
+| `QUICKBOOKS_*`, `TWILIO_*` | no | **Not read today.** Only needed when those integrations go real. |
+| `NEXT_PUBLIC_SUPABASE_*` / `SUPABASE_SERVICE_ROLE_KEY` | no | **Not used.** Prisma talks straight to Postgres. |
 
 Both connection strings look like:
 
@@ -78,6 +81,11 @@ a dedicated schema works fine on an empty database too).
 | `npm run db:reset` | Drop everything and rebuild from scratch. |
 | `npm run db:studio` | Prisma Studio — browse the data. |
 
+The seed builds "today's" dispatch board for the day it runs. Pages resolve the
+day through `src/lib/operating-day.ts`, which falls back to the most recent day
+that has work and says so in the UI, so an old seed shows a full board instead of
+an empty one. Reseed any time you want the board to be literally today.
+
 ---
 
 ## Swapping in a client
@@ -85,7 +93,7 @@ a dedicated schema works fine on an empty database too).
 Verified end to end: seeded a second tenant alongside the first, confirmed zero
 row overlap and zero mutation of the first tenant, then switched back.
 
-**Edit `.env` — these six lines are the whole swap:**
+**Edit `.env` — these lines are the whole swap:**
 
 ```bash
 COMPANY_SLUG="acme-heating"                  # new tenant → new company row
@@ -93,7 +101,9 @@ COMPANY_NAME="Acme Heating & Air"            # sidebar, quote letterhead, browse
 COMPANY_EMAIL="dispatch@acmeheating.com"     # also sets staff email domain
 COMPANY_PHONE="(520) 555-0100"
 COMPANY_ADDRESS="1400 N Stone Ave"
-COMPANY_CITY="Tucson"
+COMPANY_CITY="Tucson"                        # also switches the live weather reading
+COMPANY_STATE="AZ"
+COMPANY_TIMEZONE="America/Phoenix"
 ```
 
 Then, depending on the situation:
@@ -130,18 +140,29 @@ letterhead and staff email domains all derive from the environment.
 
 ## What's real vs. simulated
 
+| Integration | Status | Lives in |
+|---|---|---|
+| **Weather / heat advisory** | **LIVE** — real Open-Meteo calls | `src/lib/integrations/weather.ts` |
+| **QuickBooks** | Simulated | `src/lib/integrations/quickbooks.ts` |
+| **Twilio / missed calls** | Simulated | `src/lib/integrations/twilio.ts` |
+| **LLM / AI** | Not used anywhere | — |
+
 **Real, running off Postgres:**
 
-- Every dashboard page — overview, jobs, technicians, customers, invoices,
-  pricebook, reports.
+- Every dashboard page — overview, jobs, dispatch, technicians, customers,
+  invoices, pricebook, reports.
+- **Dispatch board and technician command center**: assignment writes to
+  `Job.technicianId` + `status`, and both pages read the same query, so a move on
+  either shows on the other and survives a refresh.
 - **Quote presenter** (Jobs → *Build Quote*): Bronze/Silver/Gold assembled live
   from the `pricebook_items` table. Change a price in the table and the quote
-  changes.
+  changes. This is deterministic math, **not** an AI feature — there is no model
+  call anywhere in the app.
 - **Invoice command center**: total outstanding, 0–30 / 31–60 / 60+ aging
   buckets, overdue flags — all computed from the `invoices` table.
 - **Monthly report drill-down**: click any month on Reports for revenue by
   service type and technician, every job, every invoice, payments in, parts
-  purchased, and quote close rates. October is the fully-populated $33,000 month.
+  purchased, and quote close rates.
 
 **Simulated demo actions (clearly labeled in the UI):**
 
@@ -151,20 +172,110 @@ letterhead and staff email domains all derive from the environment.
 - **Missed-call flow** — no Twilio account, no SMS. Walks a seeded call through
   *missed → auto-text sent → lead created*, writing real rows at each step.
 
-Both are swapped for real integrations by replacing the bodies of
-`src/app/actions/quickbooks.ts` and `src/app/actions/twilio.ts`. Nothing else
-in the app changes.
+Each simulated integration is isolated to one adapter file under
+`src/lib/integrations/`. The server actions in `src/app/actions/` are thin
+wrappers that only call the adapter and revalidate the page.
+
+### Weather — the one live API
+
+`src/lib/integrations/weather.ts` calls Open-Meteo (free, no key, no account) for
+the current temperature in `COMPANY_CITY`, server-side. Readings are held in
+memory for `WEATHER_CACHE_MINUTES` (default 15). Requests time out after 4
+seconds, and on failure the last good reading is reused, then
+`WEATHER_FALLBACK_TEMP_F` — the page never blocks and never errors on weather.
+
+The heat advisory (Overview banner + amber header badge) turns on at or above
+`HEAT_ADVISORY_THRESHOLD_F`, default 95°F.
+
+**Demoing on a mild day:** set `DEMO_FORCE_HEAT_ADVISORY="true"` to force the
+advisory on while still showing the real temperature, and optionally
+`DEMO_FORCE_TEMPERATURE_F="108"` to pin the number too. Unset both to go back to
+purely real conditions. On Vercel, flip these in Project → Settings →
+Environment Variables and redeploy.
 
 ---
 
-## Running the demo
+## Going real
 
-1. Start on **Overview** — live stats, today's board, weekly revenue.
-2. Click **Play missed-call flow** on the Missed Calls tile → a new lead appears
-   in Customers.
-3. Go to **Invoices** → **Connect QuickBooks** → *Connecting… / Importing…* →
-   Customers, Invoices and Pricebook fill in and the banner goes green.
-4. **Jobs** → **Build Quote** on any job → the three-tier close screen, printable.
-5. **Reports** → click **October 2025** → the full month report, printable.
+Each simulated integration is one file. Replacing that file's body is the whole
+job — no page, query or component changes.
 
-**Reset demo state** in the sidebar puts it all back for the next prospect.
+### QuickBooks → Intuit
+
+1. Create an app at <https://developer.intuit.com> → get **Client ID** and
+   **Client Secret**. Register the redirect URI (e.g.
+   `https://your-app.vercel.app/api/quickbooks/callback`).
+2. Set `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`,
+   `QUICKBOOKS_REDIRECT_URI`, `QUICKBOOKS_ENVIRONMENT` (`sandbox` first).
+3. Add token storage: `accessToken`, `refreshToken`, `realmId` columns on the
+   `Integration` model, then `npm run db:push`. Intuit refresh tokens roll every
+   24 hours, so store the new one on every refresh.
+4. Split `connectQuickBooksAccount()` into *start authorization* (returns
+   Intuit's consent URL) and *finish authorization* (handles the callback), then
+   run the import.
+5. Replace the counting queries in that file with reads from
+   `https://quickbooks.api.intuit.com/v3/company/{realmId}/query` for
+   `Customer`, `Invoice` and `Item`. Write the returned ids into
+   `Customer.qbId`, `Invoice.qbInvoiceId` and `PricebookItem.qbItemId` — those
+   columns already exist for this.
+6. Delete the QuickBooks reset block from `src/app/actions/demo.ts`; demo reset
+   is walkthrough tooling, not part of a live install.
+
+### Twilio → real calls and SMS
+
+1. Buy a number in the Twilio Console. Set `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_WEBHOOK_SECRET`.
+2. Add `app/api/twilio/voice/route.ts` for the voice status callback and point
+   the number's "A call comes in" webhook at it. Verify the
+   `X-Twilio-Signature` header before trusting the payload. Create the
+   `MissedCall` row when a call ends `no-answer` or `busy`.
+3. In `captureNextMissedCall()`, replace the "find the next seeded call" lookup
+   with the row the webhook just created, and send the auto-text with
+   `POST https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages.json`
+   (basic auth: SID + auth token).
+4. Add `app/api/twilio/sms/route.ts` for inbound replies; match on the caller's
+   number and call the existing `convertMissedCallToCustomer()`.
+
+The database transitions stay identical in both cases, which is why the UI needs
+no changes.
+
+---
+
+## Deploying to Vercel
+
+The app is a standard Next.js 14 App Router project — no custom server, no
+hardcoded URLs, no secrets in the repo (`.env` is gitignored; only
+`.env.example` is committed).
+
+1. **Push to GitHub.** Include the deletion of any `*.local.ts` scratch files —
+   `git add -A`.
+2. **Import the repo** at <https://vercel.com/new>. Framework preset: **Next.js**
+   (auto-detected). Build command `npm run build`, install command `npm install`,
+   output directory default. `postinstall` runs `prisma generate` automatically,
+   so no build-command override is needed.
+3. **Set environment variables** (Project → Settings → Environment Variables),
+   for Production *and* Preview:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Supabase **transaction pooler** URI, port 6543, with `?pgbouncer=true&connection_limit=10&pool_timeout=20` |
+   | `DIRECT_URL` | Supabase **direct/session** URI, port 5432 |
+   | `COMPANY_SLUG` | e.g. `full-stack-services` |
+   | `COMPANY_NAME` | e.g. `Full Stack Services LLC` |
+   | `COMPANY_PHONE`, `COMPANY_EMAIL`, `COMPANY_ADDRESS`, `COMPANY_CITY`, `COMPANY_STATE`, `COMPANY_TIMEZONE` | optional, but set `COMPANY_CITY`/`COMPANY_STATE` so the weather matches the client |
+   | `DEMO_FORCE_HEAT_ADVISORY` | optional, `true` to force the advisory for a demo |
+
+   Serverless functions must use the **pooled** connection — the direct URI will
+   exhaust Postgres connections under Vercel's concurrency.
+4. **Seed the database once** from your machine, pointing at the same Supabase
+   project (Vercel's build does not seed):
+
+   ```bash
+   npm run db:setup
+   ```
+5. **Deploy.** Vercel builds and gives you `https://<project>.vercel.app`. Open
+   `/dashboard`.
+6. **Custom domain** (optional): Project → Settings → Domains.
+
+Redeploy after changing any environment variable — Next reads them at build and
+boot, not per request.

@@ -10,7 +10,7 @@ export default function DownloadReportButton({ label = 'Download Report' }: { la
   return (
     <button
       onClick={() => window.print()}
-      className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl transition-colors print:hidden"
+      className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-5 py-3 rounded-xl transition-colors print:hidden"
     >
       <Download size={15} /> {label}
     </button>

@@ -29,7 +29,7 @@ export default function MonthlyRevenueChart({ data }: Props) {
           <h3 className="font-semibold text-gray-900">Monthly Revenue — Last 12 Months</h3>
           <p className="text-sm text-gray-500 mt-0.5">Completed job revenue per month</p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-brand bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-brand-600 bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg">
           <MousePointerClick size={13} /> Click any month for the full report
         </div>
       </div>
@@ -45,9 +45,9 @@ export default function MonthlyRevenueChart({ data }: Props) {
             }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEC" />
-            <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="month" tick={{ fontSize: 14, fill: '#4B5563' }} axisLine={false} tickLine={false} />
             <YAxis
-              tick={{ fontSize: 12, fill: '#9CA3AF' }}
+              tick={{ fontSize: 14, fill: '#4B5563' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={v => `$${(v / 1000).toFixed(0)}k`}
@@ -56,7 +56,7 @@ export default function MonthlyRevenueChart({ data }: Props) {
               cursor={{ fill: 'rgba(232, 88, 26, 0.06)' }}
               formatter={(v: number) => [formatCurrency(v), 'Revenue']}
               labelFormatter={(_l, p) => (p?.[0]?.payload as MonthlyPoint)?.label ?? ''}
-              contentStyle={{ borderRadius: 12, border: '1px solid #E5E7EB', fontSize: 13 }}
+              contentStyle={{ borderRadius: 12, border: '1px solid #D1D5DB', fontSize: 14 }}
             />
             <Bar dataKey="revenue" radius={[6, 6, 0, 0]} className="cursor-pointer">
               {data.map(d => (
@@ -69,7 +69,7 @@ export default function MonthlyRevenueChart({ data }: Props) {
 
       {/* The same data as a keyboard-reachable list — the chart alone isn't accessible. */}
       <div className="mt-5 border-t border-gray-50 pt-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
           Month-by-month
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">

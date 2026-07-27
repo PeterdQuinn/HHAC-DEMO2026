@@ -35,12 +35,12 @@ export default function InvoicesTable({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2.5 w-full sm:w-64">
-          <Search size={15} className="text-gray-400 flex-shrink-0" />
+          <Search size={15} className="text-gray-500 flex-shrink-0" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search invoices…"
-            className="text-sm outline-none w-full text-gray-700 placeholder-gray-400"
+            className="text-sm outline-none w-full text-gray-700 placeholder-gray-500"
           />
         </div>
 
@@ -61,7 +61,7 @@ export default function InvoicesTable({
           {bucket && (
             <button
               onClick={() => setBucket(null)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-brand text-white"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-600 text-white"
             >
               Aging: {bucket} days ✕
             </button>
@@ -70,14 +70,14 @@ export default function InvoicesTable({
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="scroll-x">
           <table className="w-full min-w-[900px]">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Invoice', 'Customer', 'Job Type', 'Technician', 'Issued', 'Due', 'Age', 'QB Status', 'Amount', 'Status'].map(h => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider first:pl-5 last:pr-5"
+                    className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider first:pl-5 last:pr-5"
                   >
                     {h}
                   </th>
@@ -87,8 +87,8 @@ export default function InvoicesTable({
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-5 py-12 text-center text-gray-400 text-sm">
-                    No invoices found
+                  <td colSpan={10} className="px-5 py-14 text-center text-gray-600 text-base">
+                    No invoices match. Try the “All” tab or clear the search box.
                   </td>
                 </tr>
               )}
@@ -97,7 +97,7 @@ export default function InvoicesTable({
                   key={inv.id}
                   className={`hover:bg-gray-50/70 transition-colors ${inv.overdue ? 'bg-red-50/40' : ''}`}
                 >
-                  <td className="pl-5 pr-4 py-3.5 text-xs font-mono text-gray-400">{inv.number}</td>
+                  <td className="pl-5 pr-4 py-3.5 text-xs font-mono text-gray-500">{inv.number}</td>
                   <td className="px-4 py-3.5 text-sm font-medium text-gray-900">{inv.customer}</td>
                   <td className="px-4 py-3.5 text-sm text-gray-600">{inv.jobType ?? '—'}</td>
                   <td className="px-4 py-3.5 text-sm text-gray-600">{inv.tech ?? '—'}</td>
@@ -108,13 +108,13 @@ export default function InvoicesTable({
                       {formatDate(inv.dueAt)}
                     </span>
                     {inv.overdue && (
-                      <span className="block text-[10px] text-red-500 mt-0.5">
+                      <span className="block text-xs text-red-600 mt-0.5">
                         {inv.daysPastDue}d past due
                       </span>
                     )}
                   </td>
                   <td className="px-4 py-3.5 text-xs text-gray-500">
-                    {inv.status === 'paid' ? <span className="text-gray-300">—</span> : `${inv.ageDays}d`}
+                    {inv.status === 'paid' ? <span className="text-gray-500">—</span> : `${inv.ageDays}d`}
                   </td>
                   <td className="px-4 py-3.5">{qbStatusBadge(inv.qbStatus)}</td>
                   <td className="px-4 py-3.5 text-sm font-semibold text-gray-900">
@@ -127,7 +127,7 @@ export default function InvoicesTable({
           </table>
         </div>
         <div className="px-5 py-3 border-t border-gray-50">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-500">
             Showing {Math.min(filtered.length, 120)} of {filtered.length} matching · {invoices.length} total
           </p>
         </div>

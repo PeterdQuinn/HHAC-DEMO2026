@@ -4,6 +4,13 @@ const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
+      // Type floor for non-technical readers: nothing below 13px anywhere.
+      // globals.css lifts these again on small screens (14px minimum).
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.15rem' }],   // 13px
+        sm: ['0.9375rem', { lineHeight: '1.4rem' }],    // 15px
+        base: ['1rem', { lineHeight: '1.55rem' }],      // 16px
+      },
       colors: {
         brand: {
           DEFAULT: '#E8581A',
@@ -19,8 +26,8 @@ const config: Config = {
           hover:   '#15161B',
           active:  '#1A1B21',
           border:  '#1F2028',
-          muted:   '#555665',
-          text:    '#9A9AAF',
+          muted:   '#A3A3B8',
+          text:    '#C2C2D1',
         },
       },
       animation: {

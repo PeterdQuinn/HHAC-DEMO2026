@@ -2,7 +2,9 @@ import { cache } from 'react'
 import type { JobStatus, ServiceCategory } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
-import { num, categoryLabel, techStatusLabel, type TechStatusLabel } from '@/lib/format'
+import { getOperatingDay, type OperatingDay } from '@/lib/operating-day'
+import { deriveTechState, type TechJobSnapshot } from '@/lib/tech-status'
+import { num, categoryLabel, type TechStatusLabel } from '@/lib/format'
 
 /**
  * Estimated on-site duration by service type. Jobs don't carry a duration, so
@@ -13,7 +15,10 @@ const DURATION_MINUTES: Record<ServiceCategory, number> = {
   MAINTENANCE: 60,
   REPAIR: 120,
   EMERGENCY: 120,
-  INSTALL: 360,
+  // On-site block for an install, not the whole job. At a full day this
+  // overlapped the same tech's later calls and the board opened showing
+  // conflicts nobody had caused — which trains the dispatcher to ignore them.
+  INSTALL: 180,
 }
 
 export type DispatchState = 'unassigned' | 'assigned' | 'en-route' | 'on-site' | 'completed'
@@ -49,7 +54,9 @@ export interface DispatchTech {
   initials: string
   color: string
   phone: string | null
+  /** Derived from this tech's jobs on the board, never from a stored guess. */
   status: TechStatusLabel
+  offDuty: boolean
   specialties: string[]
 }
 
@@ -61,15 +68,21 @@ export function dispatchState(status: JobStatus, technicianId: string | null): D
   return 'assigned'
 }
 
-function todayRange() {
-  const now = new Date()
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-  return { start, end: new Date(start.getTime() + 86400000) }
+export interface DispatchBoardData {
+  jobs: DispatchJob[]
+  technicians: DispatchTech[]
+  day: OperatingDay
 }
 
-export const getDispatchBoard = cache(async () => {
+/**
+ * The board. This is the single source of truth for "the jobs on today's
+ * board" — the dispatch page and the technicians page both render from this
+ * one query, so an assignment made on either is the same row on both.
+ */
+export const getDispatchBoard = cache(async (): Promise<DispatchBoardData> => {
   const companyId = await getCompanyId()
-  const { start, end } = todayRange()
+  const day = await getOperatingDay(companyId)
+  const { start, end } = day
 
   const [rows, techs] = await Promise.all([
     prisma.job.findMany({
@@ -135,8 +148,24 @@ export const getDispatchBoard = cache(async () => {
       initials: t.initials,
       color: t.color,
       phone: t.phone,
-      status: techStatusLabel(t.status),
+      status: deriveTechState(snapshotsFor(jobs, t.id), t.status === 'OFF_DUTY').status,
+      offDuty: t.status === 'OFF_DUTY',
       specialties: t.specialties,
     })),
+    day,
   }
 })
+
+/** The shape the status rule reads, pulled out of the board's own job list. */
+export function snapshotsFor(jobs: DispatchJob[], technicianId: string): TechJobSnapshot[] {
+  return jobs
+    .filter(j => j.technicianId === technicianId)
+    .map(j => ({
+      id: j.id,
+      number: j.number,
+      serviceType: j.serviceType,
+      address: j.address,
+      status: j.status,
+      scheduledAt: j.scheduledAt,
+    }))
+}

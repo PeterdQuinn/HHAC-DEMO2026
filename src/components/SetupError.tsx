@@ -49,13 +49,13 @@ export default function SetupError({
       <div className="max-w-2xl mx-auto">
         <div className="bg-white rounded-2xl border border-gray-100 p-8">
           <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mb-5">
-            <Database size={22} className="text-red-500" />
+            <Database size={22} className="text-red-600" />
           </div>
 
           <h2 className="text-lg font-semibold text-gray-900">{copy.title}</h2>
           <p className="text-sm text-gray-500 mt-2 leading-relaxed">{copy.body}</p>
 
-          <div className="bg-gray-900 rounded-xl px-4 py-3.5 mt-5 font-mono text-xs text-gray-300 space-y-1 overflow-x-auto">
+          <div className="bg-gray-900 rounded-xl px-4 py-3.5 mt-5 font-mono text-xs text-gray-500 space-y-1 overflow-x-auto">
             {kind !== 'unseeded' && (
               <>
                 <p className="text-gray-500"># 1. Supabase → Connect → copy both URIs into .env</p>
@@ -67,22 +67,22 @@ export default function SetupError({
             <p>npm run db:setup</p>
           </div>
 
-          <p className="text-[11px] text-gray-400 mt-4">
+          <p className="text-xs text-gray-500 mt-4">
             Full instructions are in <span className="font-mono">SETUP.md</span>.
           </p>
 
           <details className="mt-4">
-            <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
+            <summary className="text-xs text-gray-500 cursor-pointer hover:text-gray-600">
               Error detail
             </summary>
-            <p className="text-xs text-gray-400 mt-2 font-mono break-words whitespace-pre-wrap">
+            <p className="text-xs text-gray-500 mt-2 font-mono break-words whitespace-pre-wrap">
               {message}
             </p>
           </details>
 
           <button
             onClick={reset}
-            className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2.5 rounded-xl transition-colors"
+            className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 px-5 py-3 rounded-xl transition-colors"
           >
             <RefreshCw size={15} /> Try again
           </button>

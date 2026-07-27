@@ -1,7 +1,9 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { getCompanyId } from '@/lib/tenant'
-import { num, techStatusLabel, type TechStatusLabel } from '@/lib/format'
+import { getDispatchBoard, snapshotsFor } from '@/lib/queries/dispatch'
+import { deriveTechState } from '@/lib/tech-status'
+import { num, jobStatusLabel, categoryLabel, type JobStatusLabel, type TechStatusLabel } from '@/lib/format'
 
 // ---------------------------------------------------------------------------
 // Technicians
@@ -12,8 +14,14 @@ export interface TechnicianRow {
   name: string
   initials: string
   phone: string | null
+  email: string | null
+  /** Derived from this tech's jobs on the board — see lib/tech-status.ts. */
   status: TechStatusLabel
+  offDuty: boolean
   currentJob: string | null
+  currentJobId: string | null
+  /** Jobs on the board that still need finishing. */
+  activeJobs: number
   todayJobs: number
   todayRevenue: number
   lifetimeJobs: number
@@ -22,45 +30,96 @@ export interface TechnicianRow {
   color: string
 }
 
-function todayRange() {
-  const now = new Date()
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-  return { start, end: new Date(start.getTime() + 86400000) }
-}
-
+/**
+ * The roster, with live state read off the dispatch board rather than the
+ * stored status column — the technicians page and the dispatch board are
+ * looking at literally the same job rows.
+ */
 export const getTechnicians = cache(async (): Promise<TechnicianRow[]> => {
   const companyId = await getCompanyId()
-  const { start, end } = todayRange()
 
-  const techs = await prisma.technician.findMany({
-    where: { companyId },
-    orderBy: { createdAt: 'asc' },
-    include: {
-      // Today's assignments, so the per-tech counters are computed, not stored.
-      jobs: {
-        where: { scheduledAt: { gte: start, lt: end }, status: { not: 'CANCELLED' } },
-        select: { amount: true, status: true, number: true, serviceType: true, address: true },
-      },
-    },
+  const [board, techs] = await Promise.all([
+    getDispatchBoard(),
+    prisma.technician.findMany({ where: { companyId }, orderBy: { createdAt: 'asc' } }),
+  ])
+
+  return techs.map(t => {
+    const mine = board.jobs.filter(j => j.technicianId === t.id)
+    const live = deriveTechState(snapshotsFor(board.jobs, t.id), t.status === 'OFF_DUTY')
+
+    return {
+      id: t.id,
+      name: t.name,
+      initials: t.initials,
+      phone: t.phone,
+      email: t.email,
+      status: live.status,
+      offDuty: t.status === 'OFF_DUTY',
+      currentJob: live.currentJob,
+      currentJobId: live.activeJob?.id ?? null,
+      activeJobs: live.activeCount,
+      todayJobs: mine.length,
+      todayRevenue: mine.filter(j => j.status === 'COMPLETED').reduce((a, j) => a + j.amount, 0),
+      lifetimeJobs: t.lifetimeJobs,
+      rating: t.rating,
+      specialties: t.specialties,
+      color: t.color,
+    }
   })
-
-  return techs.map(t => ({
-    id: t.id,
-    name: t.name,
-    initials: t.initials,
-    phone: t.phone,
-    status: techStatusLabel(t.status),
-    currentJob: t.currentJobRef,
-    todayJobs: t.jobs.length,
-    todayRevenue: t.jobs
-      .filter(j => j.status === 'COMPLETED')
-      .reduce((a, j) => a + num(j.amount), 0),
-    lifetimeJobs: t.lifetimeJobs,
-    rating: t.rating,
-    specialties: t.specialties,
-    color: t.color,
-  }))
 })
+
+// ---------------------------------------------------------------------------
+// Recent work per tech — the history half of a technician's profile
+// ---------------------------------------------------------------------------
+
+export interface TechJobHistoryRow {
+  id: string
+  number: string
+  scheduledAt: string
+  completedAt: string | null
+  customer: string
+  serviceType: string
+  category: string
+  status: JobStatusLabel
+  amount: number
+  isCallback: boolean
+}
+
+/** Recent jobs keyed by technician id, newest first. */
+export const getTechnicianJobHistory = cache(
+  async (perTech = 10): Promise<Record<string, TechJobHistoryRow[]>> => {
+    const companyId = await getCompanyId()
+    const techs = await prisma.technician.findMany({ where: { companyId }, select: { id: true } })
+
+    const lists = await Promise.all(
+      techs.map(t =>
+        prisma.job.findMany({
+          where: { companyId, technicianId: t.id, status: { not: 'CANCELLED' } },
+          orderBy: { scheduledAt: 'desc' },
+          take: perTech,
+          include: { customer: { select: { name: true } } },
+        }),
+      ),
+    )
+
+    const out: Record<string, TechJobHistoryRow[]> = {}
+    techs.forEach((t, i) => {
+      out[t.id] = lists[i].map(j => ({
+        id: j.id,
+        number: j.number,
+        scheduledAt: j.scheduledAt.toISOString(),
+        completedAt: j.completedAt?.toISOString() ?? null,
+        customer: j.customer.name,
+        serviceType: j.serviceType,
+        category: categoryLabel(j.category),
+        status: jobStatusLabel(j.status),
+        amount: num(j.amount),
+        isCallback: j.isCallback,
+      }))
+    })
+    return out
+  },
+)
 
 // ---------------------------------------------------------------------------
 // Technician performance — what an owner actually judges a tech on

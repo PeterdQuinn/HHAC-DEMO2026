@@ -7,8 +7,12 @@ import { resetDispatchBoard } from '@/lib/dispatch-sync'
 
 /**
  * Puts the demo back to its opening state so the walkthrough can be run again:
- * QuickBooks disconnected, nothing synced, missed-call queue refilled and the
- * leads it created removed.
+ * QuickBooks disconnected, nothing synced, missed-call queue refilled, the leads
+ * it created removed, and every record added live during the demo deleted.
+ *
+ * "Added live" means `demoCreated = true`, which the New Job / Add Customer /
+ * Add Technician / New Invoice forms set on everything they write. Seeded rows
+ * never carry the flag, so this can't touch the baseline data.
  */
 export async function resetDemo(): Promise<{ ok: boolean }> {
   const companyId = await getCompanyId()
@@ -25,6 +29,15 @@ export async function resetDemo(): Promise<{ ok: boolean }> {
     }),
     // Leads only exist because of the walkthrough, so they go with it.
     prisma.customer.deleteMany({ where: { companyId, source: 'missed-call' } }),
+
+    // Records created live in front of a prospect, deepest dependency first:
+    // an invoice can point at a job, a job at a customer. Customers cascade to
+    // anything left hanging off them; technicians only null out a job's tech,
+    // which the board restore below then puts back to its seeded assignment.
+    prisma.invoice.deleteMany({ where: { companyId, demoCreated: true } }),
+    prisma.job.deleteMany({ where: { companyId, demoCreated: true } }),
+    prisma.customer.deleteMany({ where: { companyId, demoCreated: true } }),
+    prisma.technician.deleteMany({ where: { companyId, demoCreated: true } }),
   ])
 
   // Put today's dispatch board back to its seeded layout, including the

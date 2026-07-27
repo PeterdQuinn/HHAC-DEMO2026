@@ -151,3 +151,24 @@ export const getInvoiceSummary = cache(async (): Promise<InvoiceSummary> => {
     buckets,
   }
 })
+
+/**
+ * Jobs that don't have an invoice yet — what the "New Invoice" form offers to
+ * bill against. Newest first, so the work just finished is at the top.
+ */
+export const getInvoiceableJobs = cache(async () => {
+  const companyId = await getCompanyId()
+  const rows = await prisma.job.findMany({
+    where: { companyId, invoice: null, status: { not: 'CANCELLED' } },
+    orderBy: { scheduledAt: 'desc' },
+    take: 200,
+    select: { id: true, customerId: true, number: true, serviceType: true, amount: true },
+  })
+  return rows.map(j => ({
+    id: j.id,
+    customerId: j.customerId,
+    number: j.number,
+    serviceType: j.serviceType,
+    amount: num(j.amount),
+  }))
+})

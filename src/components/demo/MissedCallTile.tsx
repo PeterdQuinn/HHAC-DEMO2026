@@ -71,16 +71,16 @@ export default function MissedCallTile({ queued, converted, recent }: Props) {
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold text-gray-900">Missed Calls</h3>
-            <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+            <span className="inline-flex items-center text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
               Demo action only
             </span>
           </div>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             {queued} in queue · {converted} converted to leads
           </p>
         </div>
         <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center flex-shrink-0">
-          <PhoneMissed size={17} className="text-red-500" />
+          <PhoneMissed size={17} className="text-red-600" />
         </div>
       </div>
 
@@ -106,28 +106,28 @@ export default function MissedCallTile({ queued, converted, recent }: Props) {
                   className={cn(
                     'w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors',
                     complete ? 'bg-emerald-500 text-white'
-                      : active ? 'bg-brand text-white'
-                      : 'bg-white text-gray-300 border border-gray-200',
+                      : active ? 'bg-brand-600 text-white'
+                      : 'bg-white text-gray-500 border border-gray-200',
                   )}
                 >
                   {complete ? <Check size={14} /> : active ? <Loader2 size={13} className="animate-spin" /> : <Icon size={13} />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={cn('text-xs font-medium', complete || active ? 'text-gray-900' : 'text-gray-400')}>
+                  <p className={cn('text-xs font-medium', complete || active ? 'text-gray-900' : 'text-gray-500')}>
                     {s.label}
                   </p>
                   {s.key === 'ringing' && call && (stepIndex >= 1) && (
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                    <p className="text-xs text-gray-500 truncate mt-0.5">
                       {call.callerName} · {call.callerPhone}
                     </p>
                   )}
                   {s.key === 'texting' && call && stepIndex >= 2 && (
-                    <p className="text-[11px] text-gray-500 line-clamp-2 mt-0.5 leading-snug">
+                    <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 leading-snug">
                       “{call.autoTextBody}”
                     </p>
                   )}
                   {s.key === 'converting' && leadName && (
-                    <p className="text-[11px] text-emerald-700 font-medium truncate mt-0.5">
+                    <p className="text-xs text-emerald-700 font-medium truncate mt-0.5">
                       {leadName} added to Customers
                     </p>
                   )}
@@ -146,7 +146,7 @@ export default function MissedCallTile({ queued, converted, recent }: Props) {
         {step === 'done' && (
           <Link
             href="/dashboard/customers"
-            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-brand hover:underline mt-3"
+            className="flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline mt-3 min-h-[44px]"
           >
             See the new lead in Customers <ArrowRight size={12} />
           </Link>
@@ -155,14 +155,14 @@ export default function MissedCallTile({ queued, converted, recent }: Props) {
         {/* Previously converted */}
         {recent.length > 0 && step === 'idle' && (
           <div className="mt-4 pt-3 border-t border-gray-50">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
               Recently converted
             </p>
             <div className="space-y-1.5">
               {recent.slice(0, 3).map(r => (
                 <div key={r.id} className="flex items-center justify-between gap-2">
                   <span className="text-xs text-gray-600 truncate">{r.callerName}</span>
-                  <span className="text-[11px] text-gray-400 flex-shrink-0">{r.callerPhone}</span>
+                  <span className="text-xs text-gray-500 flex-shrink-0">{r.callerPhone}</span>
                 </div>
               ))}
             </div>
@@ -174,12 +174,12 @@ export default function MissedCallTile({ queued, converted, recent }: Props) {
         <button
           onClick={play}
           disabled={running}
-          className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-white bg-brand hover:bg-brand-600 disabled:opacity-70 px-4 py-2.5 rounded-xl transition-colors"
+          className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-70 px-5 py-3 rounded-xl transition-colors"
         >
           {running ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} />}
           {running ? 'Playing…' : step === 'done' ? 'Play again' : 'Play missed-call flow'}
         </button>
-        <p className="text-[10px] text-gray-400 text-center mt-2">
+        <p className="text-xs text-gray-500 text-center mt-2">
           Simulated walkthrough — no Twilio account or SMS involved.
         </p>
       </div>

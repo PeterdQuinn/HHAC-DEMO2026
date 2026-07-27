@@ -149,6 +149,9 @@ model Technician {
   color         String     @default("#3B82F6")
   lifetimeJobs  Int        @default(0)
   active        Boolean    @default(true)
+  // Created live during a demo rather than by the seed. "Reset demo state"
+  // deletes exactly these rows.
+  demoCreated   Boolean    @default(false)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -177,6 +180,8 @@ model Customer {
   source     String   @default("quickbooks")
   notes      String?
   qbId       String?
+  // Created live during a demo rather than by the seed; removed by demo reset.
+  demoCreated Boolean @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -261,6 +266,8 @@ model Job {
   // so the walkthrough begins from the same arrangement every time.
   baselineTechnicianId String?
   baselineStatus       JobStatus?
+  // Created live during a demo rather than by the seed; removed by demo reset.
+  demoCreated          Boolean         @default(false)
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
@@ -301,6 +308,8 @@ model Invoice {
   status       InvoiceStatus @default(DRAFT)
   qbStatus     QBStatus      @default(PENDING)
   qbInvoiceId  String?
+  // Created live during a demo rather than by the seed; removed by demo reset.
+  demoCreated  Boolean       @default(false)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 

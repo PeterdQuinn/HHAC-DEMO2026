@@ -21,15 +21,15 @@ export default function StatCard({
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-start justify-between">
-        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <p className="text-sm font-medium text-gray-600">{title}</p>
         <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center', iconBg)}>
           <Icon className={cn('w-4.5 h-4.5', iconColor)} size={18} />
         </div>
       </div>
       <div>
-        <p className="text-[1.75rem] font-semibold text-gray-900 leading-none mb-1">{value}</p>
+        <p className="text-[2.125rem] font-semibold text-gray-900 leading-none mb-1.5 tracking-tight">{value}</p>
         {change && (
-          <div className={cn('flex items-center gap-1 text-xs font-medium', changeDir === 'up' ? 'text-emerald-600' : 'text-red-500')}>
+          <div className={cn('flex items-center gap-1.5 text-sm font-medium', changeDir === 'up' ? 'text-emerald-600' : 'text-red-500')}>
             {changeDir === 'up' ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
             {change}
           </div>

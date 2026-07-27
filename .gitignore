@@ -6,6 +6,10 @@
 # testing
 /coverage
 
+# throwaway scratch scripts — never part of a deploy
+*.local.ts
+*.local.js
+
 # next.js
 /.next/
 /out/
