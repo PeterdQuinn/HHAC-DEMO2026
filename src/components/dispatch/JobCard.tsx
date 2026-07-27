@@ -116,8 +116,8 @@ export function JobCardBody({
       {job.lastAssignedFrom && !justReturned && (
         <p className="mt-2 text-xs text-gray-500 flex items-center gap-1">
           <Undo2 size={13} /> Reassigned from {job.lastAssignedFrom}
-          {job.lastAssignedAt &&
-            ` at ${new Date(job.lastAssignedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`}
+          {/* Already formatted in the company's timezone by the board query. */}
+          {job.lastAssignedAtLabel && ` at ${job.lastAssignedAtLabel}`}
         </p>
       )}
 

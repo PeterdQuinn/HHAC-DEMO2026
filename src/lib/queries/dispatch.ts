@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import type { JobStatus, ServiceCategory } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { getCompanyId } from '@/lib/tenant'
+import { getCompanyId, COMPANY_TIMEZONE } from '@/lib/tenant'
 import { getOperatingDay, type OperatingDay } from '@/lib/operating-day'
 import { computeConflicts } from '@/lib/dispatch-conflicts'
 import { deriveTechState, type TechJobSnapshot } from '@/lib/tech-status'
@@ -44,6 +44,12 @@ export interface DispatchJob {
   notes: string | null
   lastAssignedFrom: string | null
   lastAssignedAt: string | null
+  /**
+   * "9:52 PM" in the company's timezone, formatted here rather than in the
+   * card. Formatting it on the client made a UTC server and a Phoenix browser
+   * print times seven hours apart, which broke hydration for the whole board.
+   */
+  lastAssignedAtLabel: string | null
   reassignCount: number
   /** Job numbers this job overlaps with on the same tech's schedule. */
   conflictsWith: string[]
@@ -116,6 +122,12 @@ export const getDispatchBoard = cache(async (): Promise<DispatchBoardData> => {
       notes: j.notes,
       lastAssignedFrom: j.lastAssignedFrom,
       lastAssignedAt: j.lastAssignedAt?.toISOString() ?? null,
+      lastAssignedAtLabel:
+        j.lastAssignedAt?.toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: COMPANY_TIMEZONE,
+        }) ?? null,
       reassignCount: j.reassignCount,
       conflictsWith: [],
     }
