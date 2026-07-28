@@ -54,7 +54,7 @@ export default function Header({ onMenuClick, weather, todayLabel }: HeaderProps
     <header className="h-16 bg-white border-b border-gray-100 px-4 lg:px-6 flex items-center gap-4 flex-shrink-0 sticky top-0 z-30 print:hidden">
       <button
         onClick={onMenuClick}
-        className="lg:hidden p-2 -ml-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+        className="lg:hidden flex items-center justify-center min-w-[44px] p-2 -ml-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
         aria-label="Open menu"
       >
         <Menu size={20} />
@@ -65,12 +65,12 @@ export default function Header({ onMenuClick, weather, todayLabel }: HeaderProps
         <p className="text-xs text-gray-500 hidden sm:block">{todayLabel}</p>
       </div>
 
-      <div className="hidden md:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-60">
+      <div className="hidden md:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 w-60">
         <Search size={14} className="text-gray-500" />
         <input
           type="text"
           placeholder="Search..."
-          className="bg-transparent text-sm text-gray-700 placeholder-gray-500 outline-none w-full"
+          className="bg-transparent text-sm text-gray-700 placeholder-gray-500 outline-none w-full min-h-[44px]"
         />
       </div>
 
@@ -87,9 +87,12 @@ export default function Header({ onMenuClick, weather, todayLabel }: HeaderProps
         {weather.temperatureF}°F {weather.city}
       </div>
 
-      <button className="relative p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors">
-        <Bell size={18} />
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-600 rounded-full" />
+      <button className="flex items-center justify-center min-w-[44px] p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors">
+        {/* The dot hangs off the bell, not off the (wider) tap target. */}
+        <span className="relative flex">
+          <Bell size={18} />
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-brand-600 rounded-full" />
+        </span>
       </button>
 
       <div className="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0 cursor-pointer select-none">

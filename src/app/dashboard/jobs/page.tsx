@@ -30,7 +30,9 @@ export default async function JobsPage({
   return (
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 overflow-x-auto">
+        {/* min-w-0 lets this shrink below its content on a phone; without it the
+            row keeps its full width and pushes the whole page sideways. */}
+        <div className="scroll-x min-w-0 max-w-full flex gap-1 bg-white border border-gray-100 rounded-xl p-1">
           {SCOPES.map(s => (
             <Link
               key={s.key}

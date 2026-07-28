@@ -156,7 +156,11 @@ export default function Sidebar({ mobileOpen, onClose, companyName, quickbooks, 
         <div className="lg:hidden fixed inset-0 z-50 flex print:hidden">
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
           <aside className="relative z-10 flex flex-col w-72 bg-sidebar-bg h-full shadow-2xl">
-            <button onClick={onClose} className="absolute top-4 right-4 text-sidebar-text hover:text-white p-1">
+            <button
+              onClick={onClose}
+              aria-label="Close menu"
+              className="absolute top-2 right-2 flex items-center justify-center w-11 h-11 rounded-lg text-sidebar-text hover:text-white hover:bg-sidebar-hover transition-colors"
+            >
               <X size={20} />
             </button>
             <SidebarContent />

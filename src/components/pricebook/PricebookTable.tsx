@@ -41,7 +41,8 @@ export default function PricebookTable({ items }: { items: PricebookRow[] }) {
             className="text-sm outline-none w-full text-gray-700 placeholder-gray-500"
           />
         </div>
-        <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 overflow-x-auto">
+        {/* min-w-0 so the category row scrolls in place instead of widening the page. */}
+        <div className="scroll-x min-w-0 max-w-full flex gap-1 bg-white border border-gray-100 rounded-xl p-1">
           {categories.map(c => (
             <button
               key={c}

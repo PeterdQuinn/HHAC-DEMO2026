@@ -73,7 +73,8 @@ export default function TechnicianPerformanceTable({
           </p>
         </div>
 
-        <div className="flex gap-1 bg-gray-50 border border-gray-100 rounded-xl p-1">
+        {/* Wraps rather than shaving "Lifetime" off the edge on a narrow phone. */}
+        <div className="flex flex-wrap gap-1 bg-gray-50 border border-gray-100 rounded-xl p-1 min-w-0 max-w-full">
           {RANGES.map(r => (
             <button
               key={r.key}

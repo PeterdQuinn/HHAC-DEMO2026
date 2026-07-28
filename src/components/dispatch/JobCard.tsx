@@ -73,7 +73,7 @@ export function JobCardBody({
             title="Drag to move this job to another technician"
             // touch-action:none lets a finger drag the card instead of scrolling.
             style={{ touchAction: 'none' }}
-            className="flex items-center justify-center min-w-[40px] min-h-[40px] -ml-1 -mt-1 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200 flex-shrink-0 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-brand/50 transition-colors"
+            className="flex items-center justify-center min-w-[44px] min-h-[44px] -ml-1 -mt-1 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200 flex-shrink-0 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-brand/50 transition-colors"
           >
             <GripVertical size={20} />
           </button>

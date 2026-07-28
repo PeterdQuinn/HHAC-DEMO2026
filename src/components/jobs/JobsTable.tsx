@@ -54,7 +54,7 @@ export default function JobsTable({ jobs, showDate }: { jobs: JobRow[]; showDate
         </div>
       </div>
 
-      <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 overflow-x-auto">
+      <div className="scroll-x min-w-0 max-w-full flex gap-1 bg-white border border-gray-100 rounded-xl p-1">
         {STATUSES.map(s => (
           <button
             key={s}
